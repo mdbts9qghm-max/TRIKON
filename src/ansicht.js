@@ -24,7 +24,7 @@ function zeichnePlan() {
   const AT = { rot: ['#ff5d4d', 'Rot', 'weniger, nichts Intensives'], gelb: ['#F5B93A', 'Gelb', 'höchstens 1 mal intensiv'], 'grün': ['#7fcf8a', 'Grün', 'Training wie geplant'] }[P.ampel];
   $('#heute').innerHTML = pk('uhr', 'Heute', `${WT[vonNr(HEUTE).w]}, ${kurz(HEUTE)}`)
     + (AT ? `<div class="amp"><i style="background:${AT[0]};box-shadow:0 0 14px ${AT[0]}"></i><b style="font-weight:500">${AT[1]}, Form ${w.form}</b><span class="leise">${AT[2]}</span></div>` : '<div class="amp leise">Keine Ampel: Es fehlen Trainingsdaten.</div>')
-    + (P.vorbei ? '<div class="nix">Der Plan ist zu Ende. Glückwunsch!</div>' : P.krank ? '<div class="nix">Der Plan pausiert. Er ersetzt keinen ärztlichen Rat.</div>' : E.length ? `<div class="reihe">${E.map(pilleEh).join('')}</div>` : `<div class="nix"><span>Heute ist frei.${naechste ? `<br><span class="leise">Weiter ${naechste.nr === HEUTE + 1 ? 'morgen' : 'am ' + TAGLANG[vonNr(naechste.nr).w]}: ${TITEL[naechste.art + '-' + naechste.typ]}, ${dauer(naechste.min)}</span>` : ''}</span></div>`)
+    + (P.vorbei ? '<div class="nix">Der Plan ist zu Ende. Glückwunsch!</div>' : P.krank ? '<div class="nix">Der Plan pausiert. Er ersetzt keinen ärztlichen Rat.</div>' : E.length ? `<div class="reihe">${E.map(pilleEh).join('')}</div>` : `<div class="nix"><span>${HEUTE < P.startNr ? `Dein Plan startet ${P.startNr === HEUTE + 1 ? 'morgen' : 'am ' + kurz(P.startNr)}.` : 'Heute ist frei.'}${naechste ? `<br><span class="leise">Weiter ${naechste.nr === HEUTE + 1 ? 'morgen' : 'am ' + TAGLANG[vonNr(naechste.nr).w]}: ${TITEL[naechste.art + '-' + naechste.typ]}, ${dauer(naechste.min)}</span>` : ''}</span></div>`)
     + (P.vorbei ? '' : `<button id="krank" class="tipp">${P.krank ? 'Ich bin wieder fit' : 'Ich bin krank oder habe Schmerzen'}</button>`);
   if ($('#krank')) $('#krank').onclick = krankKlick;
   // Prognose
@@ -47,7 +47,7 @@ const sollMinuten = wo => summe(wo.e.filter(x => !x.pause), x => x.min);
 
 function zeichneWoche() {
   const wo = P.wochen[sichtWoche]; if (!wo) { $('#woche').innerHTML = pk('kalender', 'Diese Woche') + '<p>Der Plan ist zu Ende.</p>'; return; }
-  const diese = sichtWoche === P.i0, art = wo.auftakt ? 'Auftakt' : wo.erholung ? 'Erholungswoche' : wo.halten ? 'Umfang gehalten' : '';
+  const diese = sichtWoche === P.i0 && wo.mo <= HEUTE, art = wo.auftakt ? 'Auftakt' : wo.erholung ? 'Erholungswoche' : wo.halten ? 'Umfang gehalten' : '';
   $('#woche').innerHTML = `<div class="pk"><div class="sym">${ico('kalender')}</div><h2>${diese ? 'Diese Woche' : 'Woche ' + (sichtWoche + 1) + ' von ' + P.wochen.length}</h2><span class="leise" style="white-space:nowrap">${woche(wo.mo)}</span><span class="leise zus" style="white-space:nowrap">${PHASEN[wo.phase]}${art ? ' · ' + art : ''}</span>
     <div class="stunden"><span class="leise">geplant</span> ${std(sollMinuten(wo))} <span class="leise" style="margin-left:10px">${wo.vergangen ? 'tatsächlich' : 'erledigt'}</span> ${wo.mo <= HEUTE ? std(istMinuten(wo)) : '–'}</div>
     <button class="pfeil tipp" aria-label="Woche zurück" ${sichtWoche ? '' : 'disabled'}>${ico('links')}</button><button class="pfeil tipp" aria-label="Woche vor" ${sichtWoche < P.wochen.length - 1 ? '' : 'disabled'}>${ico('rechts')}</button></div>
@@ -165,6 +165,8 @@ function zeigeVorgaben(oben = 0) {
   const feste = [`Wechselzeiten zusammen ${ZIEL.wechsel[0]} bis ${ZIEL.wechsel[1]} Minuten.`, `Zeitlimits nach dem Stand von ${ZIEL.limitStand}.`, `„Locker“ heißt im Pulsvergleich: Ø-Puls bis 80 % deines höchsten Pulses.`, 'Unter 80 % erledigten Minuten geht der Umfang vom tatsächlichen Stand weiter.', 'Die Anteile der Sportarten wandern in den ersten 4 Wochen vom Startwert zum Richtwert 20, 48 und 32 %.'];
   oeffne(`<h2 style="line-height:44px">Vorgaben</h2>${stufe('std', 'Höchstens Stunden pro Woche', V.std + ' h')}${stufe('tage', 'Trainingstage pro Woche', V.tage)}${tag('rad', 'Lange Radeinheit')}${tag('lauf', 'Langer Lauf')}${tag('ruhe', 'Ruhetag')}
     ${P.weg?.length ? `<p style="color:var(--am);margin-top:12px">Mit diesen Vorgaben ist kein Platz für ${P.weg.join(', ').replace(/, ([^,]*)$/, ' und $1')}.</p>` : ''}
+    <h3>Neustart</h3><p class="leise">${!eigene ? 'Lade zuerst deine Daten, dann kannst du hier festlegen, ab wann das Dashboard neu zählt.' : Z.neu ? `Das Dashboard zählt ab ${kurz(Z.neu)} ${vonNr(Z.neu).j}. Frühere Läufe dienen nur zum Vergleich.` : 'Das Dashboard zählt alle Läufe. Mit einem Neustart beginnt es bei null, und frühere Läufe dienen nur noch zum Vergleich.'}</p>
+    ${eigene ? `<div class="felder" style="margin-top:4px"><label style="grid-column:1/-1">Neu zählen ab<input id="f-neu" type="date" value="${isoTag(Z.neu || HEUTE + 1)}" max="${isoTag(HEUTE + 28)}"></label></div><button class="neben" id="b-neustart">${Z.neu ? 'Datum ändern' : 'Neu starten'}</button>${Z.neu ? '<button class="neben" id="b-alles">Wieder alle Läufe zählen</button>' : ''}<p class="leise" style="margin-top:8px">Liegt der Tag heute oder später, beginnt auch der Plan dort neu, und gesetzte Haken verschwinden.</p>` : ''}
     <h3>Deine Daten auf diesem Gerät</h3><p class="leise">${eigene ? `Stand: letzte Aktivität vom ${kurz(isoNr(quelle.akt.at(-1).d))} ${quelle.akt.at(-1).d.slice(0, 4)}. ` : 'Zurzeit siehst du Beispieldaten. '}${speicherOk ? 'Alles bleibt in diesem Browser.' : 'Hier lässt sich nichts speichern, sichere deshalb als Datei.'}</p>
     <div class="zwei"><button id="sichern">Sichern</button><button id="wieder">Wiederherstellen</button></div>
     <h3>Annahmen im Plan</h3>${punkte([...P.w.annahmen, ...feste])}${P.w.fehlt.length ? `<h3>Was gerade fehlt</h3>${punkte(P.w.fehlt)}` : ''}<p class="leise" style="margin-top:12px">Der Plan ersetzt keinen ärztlichen Rat.</p>`);
@@ -172,6 +174,9 @@ function zeigeVorgaben(oben = 0) {
   const neu = k => { Z.geaendert[k] = true; planNeu(); speichere(); zeichnePlan(); einpassen(); zeigeVorgaben(inn.scrollTop); };
   $('#blatt').querySelectorAll('[data-s] button').forEach(b => b.onclick = () => { const k = b.parentNode.dataset.s, v = klemm(V[k] + +b.dataset.d, 4, k === 'std' ? 20 : 6); V[k] = v; neu(k); });
   $('#blatt').querySelectorAll('[data-k] button').forEach(b => b.onclick = () => { const k = b.parentNode.dataset.k, v = +b.dataset.v, a = ['rad', 'lauf', 'ruhe'].find(x => x !== k && V[x] === v); if (a) { V[a] = V[k]; Z.geaendert[a] = true; } V[k] = v; neu(k); }); // belegter Tag: beide tauschen
+  const start = n => { setzeNeustart(n); sichtWoche = null; rechneAlles(); zeichne(); speichere(); schliesse(); if (speicherOk) melde(n ? `Das Dashboard zählt jetzt ab ${kurz(n)}. Alles davor ist nur noch Vergleich.` : 'Das Dashboard zählt wieder alle Läufe.'); };
+  if ($('#b-neustart')) $('#b-neustart').onclick = () => { const v = $('#f-neu').value, n = /^20\d\d-\d\d-\d\d$/.test(v) ? isoNr(v) : NaN; if (!(n <= HEUTE + 28)) { $('#f-neu').classList.add('falsch'); return melde('Bitte wähl ein Datum bis höchstens vier Wochen im Voraus.'); } start(n); };
+  if ($('#b-alles')) $('#b-alles').onclick = () => start(0);
   $('#sichern').onclick = sichern; $('#wieder').onclick = () => $('#sicherung').click();
 }
 $('#vorgaben').onclick = () => zeigeVorgaben();
@@ -191,8 +196,8 @@ function zeigeProfil() {
 }
 const liste = A => A.map(a => `<li>${WT[vonNr(isoNr(a.d)).w]}, ${kurz(isoNr(a.d))}: ${SPORT[a.art]}<br><span class="leise">${istText(a)}</span></li>`).join('');
 function zeigeTrainings() {
-  const A = [...quelle.akt].filter(a => SPORT[a.art]).reverse().slice(0, 20);
-  oeffne(`<h2 style="line-height:44px">Deine Trainings</h2><button class="haupt" id="b-neu" style="margin-top:6px">Training eintragen</button><button class="neben" id="b-export">Export laden</button><h3>${eigene ? 'Zuletzt' : 'Zuletzt (Beispieldaten)'}</h3>${A.length ? `<ol>${liste(A)}</ol>` : '<p>Noch keine Trainings.</p>'}`); ladeKnoepfe();
+  const alle = [...quelle.akt].filter(a => SPORT[a.art]).reverse(), neu = a => !W.ab || isoNr(a.d) >= W.ab, A = alle.filter(neu).slice(0, 20), V = alle.filter(a => !neu(a)).slice(0, 10);
+  oeffne(`<h2 style="line-height:44px">Deine Trainings</h2><button class="haupt" id="b-neu" style="margin-top:6px">Training eintragen</button><button class="neben" id="b-export">Export laden</button><h3>${W.ab ? 'Seit ' + kurz(W.ab) : eigene ? 'Zuletzt' : 'Zuletzt (Beispieldaten)'}</h3>${A.length ? `<ol>${liste(A)}</ol>` : '<p>Noch keine Trainings.</p>'}${V.length ? `<h3>Davor, nur zum Vergleich</h3><ol>${liste(V)}</ol>` : ''}`); ladeKnoepfe();
 }
 function zeigePuls() {
   const p = W.puls, f = W.form, t = P.w.tempo, le = s => mmss(Math.round(s));
@@ -201,10 +206,10 @@ function zeigePuls() {
     <h3>Form</h3><p>${f ? `${komma(f.skala, 0)} von 100, ${f.wort}. ` : ''}Unter 25 bist du erschöpft, ab 50 bereit, ab 75 ausgeruht. Die Zahl vergleicht dein Training der letzten Tage mit dem der letzten Wochen.</p>`);
 }
 const KARTEN = {
-  aktiv: () => ['Aktivität', 'Die Balken zeigen, an welchem Tag und zu welcher Tageszeit du gelaufen bist. Je länger der Balken, desto länger der Lauf.', W.aktiv ? `<h3>Läufe dieser Karte</h3><ol>${liste(quelle.akt.filter(a => a.art === 'lauf' && isoNr(a.d) >= W.aktiv.mo && isoNr(a.d) < W.aktiv.mo + 7))}</ol>` : ''],
+  aktiv: () => ['Aktivität', 'Die Balken zeigen, an welchem Tag und zu welcher Tageszeit du gelaufen bist. Je länger der Balken, desto länger der Lauf.', W.aktiv ? `<h3>Läufe dieser Karte</h3><ol>${liste(quelle.akt.filter(a => a.art === 'lauf' && isoNr(a.d) >= W.aktiv.mo && isoNr(a.d) < W.aktiv.mo + 7 && isoNr(a.d) >= (W.ab || 0))) || '<li>Noch kein Lauf.</li>'}</ol>` : ''],
   dna: () => ['Performance DNA', 'Fitness ist dein Training der letzten Wochen, Ermüdung das der letzten Tage. Je weiter die Stränge auseinanderliegen, desto größer ist dein Rückstand an Erholung.', '<h3>Form heute</h3><p>Fitness minus Ermüdung. Über null bist du erholt, unter null trägst du Müdigkeit mit.</p>'],
-  geist: () => ['Ghost Mode', 'Du gegen dich vor 12 Monaten: Wie lange brauchst du bei gleicher Anstrengung für 10 km? Verglichen werden deine Läufe der letzten 8 Wochen mit denselben Wochen im Vorjahr.', W.geist?.jetzt ? `<h3>Ergebnis</h3><p>Heute ${mmss(W.geist.jetzt.s)}, vor 12 Monaten ${mmss(W.geist.frueher.s)}. ${W.geist.vorsprung < 0 ? 'Du bist gerade langsamer als damals.' : W.geist.vorsprung > 0 ? 'Du bist gerade schneller als damals.' : 'Du bist gleich schnell.'}</p>` : ''],
-  welle: () => ['Training Soundwave', 'Jeder Strich ist ein Lauf der letzten 12 Monate. Je höher der Strich, desto größer die Belastung. Orange sind die härtesten.', W.jahr?.length ? `<h3>Deine längsten Läufe</h3><ol>${liste(quelle.akt.filter(a => a.art === 'lauf' && a.km && isoNr(a.d) > W.welle.vor12).sort((a, b) => b.km - a.km).slice(0, 5))}</ol>` : ''],
+  geist: () => ['Ghost Mode', `Du gegen dich ${W.ab ? 'vor dem Neustart' : 'vor 12 Monaten'}: Wie lange brauchst du für 10 km? Die App nimmt jeweils die drei schnellsten Läufe ab 3 km aus 8 Wochen und rechnet sie auf 10 km hoch. ${W.ab ? 'Der Geist sind die 8 Wochen vor deinem Neustart.' : 'Der Geist sind dieselben Wochen im Vorjahr.'}`, W.geist?.jetzt ? `<h3>Ergebnis</h3><p>Heute ${mmss(W.geist.jetzt.s)}, ${W.ab ? 'vor dem Neustart' : 'vor 12 Monaten'} ${mmss(W.geist.frueher.s)}. ${W.geist.vorsprung < 0 ? 'Du bist gerade langsamer als damals.' : W.geist.vorsprung > 0 ? 'Du bist gerade schneller als damals.' : 'Du bist gleich schnell.'}</p>` : ''],
+  welle: () => ['Training Soundwave', 'Jeder Strich ist ein Lauf der letzten 12 Monate, nach einem Neustart nur die neuen. Je höher der Strich, desto größer die Belastung. Orange sind die härtesten.', W.jahr?.length ? `<h3>Deine längsten Läufe</h3><ol>${liste(quelle.akt.filter(a => a.art === 'lauf' && a.km && isoNr(a.d) > W.welle.vor12).sort((a, b) => b.km - a.km).slice(0, 5))}</ol>` : ''],
 };
 for (const k of ['aktiv', 'dna', 'puls', 'geist', 'welle', 'form']) {
   const e = $('#' + k), auf = () => { if (!KARTEN[k]) return zeigePuls(); const [t, s, mehr] = KARTEN[k](); oeffne(`<h2 style="line-height:44px">${t}</h2><p>${s}</p>${mehr}`); };

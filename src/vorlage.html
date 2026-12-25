@@ -348,6 +348,10 @@ function formkurve(E, heute) {
   return reihe;
 }
 const skala100 = form => Math.round(klemm((form + 30) / 40 * 100, 0, 100));
+function zehnKm(L, bis) {
+  const w = L.filter(l => l.nr > bis - 56 && l.nr <= bis && l.km >= 3 && l.tempo).sort((x, y) => x.tempo - y.tempo).slice(0, 3);
+  return w.length < 3 ? null : { s: mittel(w, l => l.s * (10 / l.km) ** 1.06), w };
+}
 function rechne(akt, heute) {
   const L = akt.filter(a => a.art === 'lauf' && a.s > 0).map(a => {
     const nr = tagnr(+a.d.slice(0, 4), +a.d.slice(5, 7) - 1, +a.d.slice(8, 10)), min = a.s / 60;
@@ -370,10 +374,7 @@ function rechne(akt, heute) {
   }
 
   // 2.2 Ghost Mode: Mittel der drei schnellsten Läufe ab 3 km, per Riegel auf 10 km
-  const zehn = bis => {
-    const w = L.filter(l => l.nr > bis - 56 && l.nr <= bis && l.km >= 3 && l.tempo).sort((x, y) => x.tempo - y.tempo).slice(0, 3);
-    return w.length < 3 ? null : { s: mittel(w, l => l.s * (10 / l.km) ** 1.06), w };
-  };
+  const zehn = bis => zehnKm(L, bis);
   const jetzt = zehn(heute), frueher = zehn(vor12);
   R.zehn = jetzt;
   if (L[0].nr > vorMonaten(heute, 13)) R.geist = { warum: 'Deine Daten reichen noch keine 13 Monate zurück, darum gibt es noch keinen Geist zum Vergleichen.' };
@@ -414,6 +415,28 @@ function rechne(akt, heute) {
   return R;
 }
 
+// Neustart: Das Dashboard zählt nur Läufe ab dem Tag ab. Ältere liefern den Vergleich und den Ausgangswert für Fitness und Ermüdung
+function seitNeustart(R, heute, ab) {
+  if (!R.L.length) return R;
+  const N = R.L.filter(l => l.nr >= ab), D = { ...R, ab }, vor12 = vorMonaten(heute, 12), J = D.jahr = N.filter(l => l.nr > vor12), mo = n => n - vonNr(n).w, km = X => summe(X, l => l.km || 0);
+  if (R.galaxie) { const G = R.galaxie.G, neu = G.filter(l => l.nr >= ab), jung = neu.filter(l => l.nr > heute - 30); D.galaxie = { ...R.galaxie, neu: neu.length, aus: neu.filter(l => l.aus).length, held: jung.length ? jung.reduce((x, l) => l.rest > x.rest ? l : x) : null }; }
+  const frueher = zehnKm(R.L, ab - 1), jetzt = zehnKm(N, heute);
+  D.geist = !frueher ? { warum: 'In den acht Wochen vor deinem Neustart gibt es keine drei Läufe ab 3 km, darum fehlt der Vergleich.' }
+    : { jetzt, frueher, da: Math.min(3, N.filter(l => l.nr > heute - 56 && l.km >= 3 && l.tempo).length), vorsprung: jetzt ? Math.round(frueher.s) - Math.round(jetzt.s) : null };
+  const alle = formkurve(R.L, heute), letzte = alle.at(-1), basis = alle.find(x => x.n === Math.max(ab - 1, heute - 28)) || (ab > heute ? letzte : { f: 0 }), reihe = alle.filter(x => x.n >= ab && x.n > heute - 84);
+  D.dna = { reihe: reihe.length ? reihe : [letzte], anteil: Math.min(1, reihe.length / 84), von: Math.max(ab, heute - 83), form: letzte.f - letzte.e, delta: letzte.f - basis.f, seit: heute - 28 < ab, voll: true };
+  D.welle = { stark: new Set([...J].sort((x, y) => y.last - x.last).slice(0, Math.round(J.length * .07))), km: km(J), n: J.length, max: Math.max(0, ...J.map(l => l.km || 0)), vor12: Math.max(vor12, ab - 1) };
+  const m = N.length && mo(N.at(-1).nr) !== mo(heute) ? mo(N.at(-1).nr) : mo(heute), W = N.filter(l => l.nr >= m && l.nr < m + 7); D.aktiv = { mo: m, diese: m === mo(heute), W, km: km(W) };
+  if (R.puls.grenze || R.L.some(l => l.hr)) {
+    const mit = R.L.filter(l => l.hr), max = Math.max(...mit.map(l => l.mx || l.hr)), grenze = Math.floor(max * .8), lo = mit.filter(l => l.hr <= grenze), Z = lo.filter(l => l.nr >= ab && l.nr > heute - 84), alt = lo.filter(l => l.nr < ab && l.nr >= ab - 84);
+    const w = Z.length ? mo(Z.at(-1).nr) : null, vorher = alt.length ? mittel(alt, l => l.hr) : null;
+    D.puls = Z.length ? { grenze, max, m: w, vorher, schnitt: mittel(Z.filter(l => l.nr >= w), l => l.hr), tage: WT.map((_, i) => { const h = Z.filter(l => vonNr(l.nr).w === i).map(l => l.hr); return h.length ? { min: Math.min(...h), max: Math.max(...h), n: h.length } : null; }) }
+      : { grenze, max, vorher, warum: `Dein erster lockerer Lauf ab ${kurz(ab)} erscheint hier. Locker heißt: Ø-Puls bis ${grenze} bpm.${vorher ? ` Vorher waren es im Schnitt ${Math.round(vorher)} bpm.` : ''}` };
+  }
+  const Q = N.filter(l => l.nr > heute - 84), wochen = klemm((heute - ab + 1) / 7, 1, 12); D.form = { ...R.form, km: km(Q) / wochen, n: Q.length / wochen, seit: heute - 84 < ab };
+  return D;
+}
+
 const JETZT = new Date();
 let HEUTE = tagnr(JETZT.getFullYear(), JETZT.getMonth(), JETZT.getDate());
 /*PARSE.JS*/
@@ -421,7 +444,7 @@ let HEUTE = tagnr(JETZT.getFullYear(), JETZT.getMonth(), JETZT.getDate());
 
 /* ---------- Teil 7.4: Speichern, nur in diesem Browser ---------- */
 const LAGER = 'training-os';
-const leerZustand = () => ({ v: 1, name: null, akt: null, vorgaben: { ...VORGABEN }, geaendert: {}, haken: {}, verschoben: {}, krank: null, start: null, wochen: [] });
+const leerZustand = () => ({ v: 1, name: null, akt: null, vorgaben: { ...VORGABEN }, geaendert: {}, haken: {}, verschoben: {}, krank: null, start: null, neu: null, wochen: [] });
 let speicherOk = true, Z = leerZustand();
 const istTag = x => Number.isInteger(x) && x >= 0 && x <= 6;
 // Prüft alles, was aus Speicher oder Sicherungsdatei kommt
@@ -437,7 +460,7 @@ function pruefeZustand(x) {
   for (const k in VORGABEN) if (G[k] === true) n.geaendert[k] = true;
   const id = /^\d+-[a-z0-9]+$/; for (const [k, v] of Object.entries(obj(x.haken))) if (id.test(k) && typeof v === 'boolean') n.haken[k] = v; for (const [k, v] of Object.entries(obj(x.verschoben))) if (id.test(k) && istTag(v)) n.verschoben[k] = v;
   if (x.krank && Number.isInteger(x.krank.von) && (x.krank.bis == null || Number.isInteger(x.krank.bis))) n.krank = { von: x.krank.von, bis: x.krank.bis ?? null };
-  if (Number.isInteger(x.start)) n.start = x.start;
+  if (Number.isInteger(x.start)) n.start = x.start; if (Number.isInteger(x.neu)) n.neu = x.neu;
   if (Array.isArray(x.wochen)) n.wochen = x.wochen.filter(w => w && Number.isInteger(w.mo) && w.phase in PHASEN && Number.isFinite(w.soll) && Array.isArray(w.e)).map(w => ({ mo: w.mo, phase: w.phase, erholung: !!w.erholung, auftakt: !!w.auftakt, einstieg: !!w.einstieg, soll: w.soll, sig: String(w.sig), erfuellt: Number.isFinite(w.erfuellt) ? w.erfuellt : null, fest: !!w.fest, halten: !!w.halten,
     e: w.e.filter(e => e && id.test(e.id) && TITEL[e.art + '-' + e.typ] && istTag(e.tag) && Number.isFinite(e.min) && zahlOk(e.km)).map(e => ({ slot: e.id.split('-')[1], id: e.id, art: e.art, typ: e.typ, tag: e.tag, min: e.min, km: e.km ?? null, hart: Number(e.hart) || 0, intensiv: !!e.intensiv, pause: !!e.pause, zeit: [0, 1, 2].includes(e.zeit) ? e.zeit : null })) }));
   return n;
@@ -453,14 +476,17 @@ function speichere() {
 }
 let meldeUhr; function melde(s, ms = 6000) { const m = $('#meldung'); m.textContent = s; m.hidden = false; clearTimeout(meldeUhr); meldeUhr = setTimeout(() => m.hidden = true, ms); }
 
-let quelle, W, P, eigene;
+let quelle, W, W0, P, eigene; // W0: alle Läufe (für den Plan), W: was das Dashboard zeigt
+// Neustart setzen. Ein Plan, der schon vorher begann, fängt dann mit diesem Tag neu an
+function setzeNeustart(n) { if (n && Z.neu !== n && (n >= HEUTE || (Z.start && Z.start < n && !Z.wochen.some(w => w.mo + 7 <= n)))) { Z.start = null; Z.wochen = []; Z.haken = {}; Z.verschoben = {}; } Z.neu = n; }
+if (DATEN?.neu && Z.neu == null) setzeNeustart(DATEN.neu);
 function rechneAlles() {
   eigene = !!(DATEN || Z.akt); // eingebettete und selbst geladene Daten zusammen, sonst Beispieldaten
   quelle = eigene ? { name: Z.name || DATEN?.name, akt: vereine(DATEN?.akt || [], Z.akt || []) } : { ...beispiel(HEUTE), name: Z.name };
-  W = window.WERTE = rechne(quelle.akt, HEUTE); planNeu();
+  W0 = rechne(quelle.akt, HEUTE); W = window.WERTE = eigene && Z.neu ? seitNeustart(W0, HEUTE, Z.neu) : W0; planNeu();
 }
 function planNeu() {
-  P = window.PLAN = plane(quelle.akt, HEUTE, W, Z.vorgaben, Z);
+  P = window.PLAN = plane(quelle.akt, HEUTE, W0, Z.vorgaben, Z);
   if (P.vorbei) return;
   Z.start = P.startNr;
   Z.wochen = P.wochen.map(w => ({ mo: w.mo, phase: w.phase, erholung: w.erholung, auftakt: w.auftakt, einstieg: w.einstieg, soll: w.soll, sig: w.sig, erfuellt: w.erfuellt ?? null, fest: !!w.fest, halten: !!w.halten, e: w.e.map(e => ({ id: e.id, art: e.art, typ: e.typ, tag: e.tag, min: e.min, km: e.km == null ? null : +e.km.toFixed(2), hart: e.hart, intensiv: !!e.intensiv, zeit: e.zeit, ...(e.pause ? { pause: true } : {}) })) }));
@@ -538,7 +564,7 @@ function karten() {
 
   { // Aktivität
     const A = W.aktiv, x0 = 78, sp = 35, maxKm = Math.max(...A.W.map(l => l.km || 0), 1), zellen = {};
-    let h = kopf('puls', 'Aktivität', A.diese ? 'diese Woche' : woche(A.mo));
+    let h = kopf('puls', 'Aktivität', W.ab > HEUTE ? 'Start am ' + kurz(W.ab) : A.diese ? 'diese Woche' : woche(A.mo));
     WT.forEach((t, i) => h += kasten(x0 + i * sp, 75, sp, 0, 'kl m', t));
     ['Morgens', 'Mittags', 'Abends'].forEach((t, i) => h += kasten(20, 98 + i * 28, 60, 0, 'kl', t) + kasten(x0, 120 + i * 28, 7 * sp, 1, 'linie', ''));
     A.W.forEach(l => { const r = l.std < 11 ? 0 : l.std < 16 ? 1 : 2, k = vonNr(l.nr).w + '-' + r; (zellen[k] ||= []).push(l); });
@@ -555,25 +581,26 @@ function karten() {
     const D = W.dna;
     if (!D.voll) fehlt('#dna', 'helix', 'Performance DNA', 'Deine Läufe reichen noch keine 12 Wochen zurück, darum fehlt diese Kurve.');
     else {
-      $('#dna').innerHTML = kopf('helix', 'Performance DNA', '12 Wochen') + '<canvas style="left:20px;top:66px"></canvas>'
-        + kasten(20, 160, 60, 0, 'kl', kurz(D.reihe[0].n)) + kasten(70, 160, 201, 0, 'kl m', '<i class="pkt" style="background:var(--am)"></i>Fitness <i class="pkt" style="background:var(--or);margin-left:12px"></i>Ermüdung') + kasten(261, 160, 60, 0, 'kl r', 'heute')
+      $('#dna').innerHTML = kopf('helix', 'Performance DNA', D.anteil < 1 ? 'ab ' + kurz(D.von) : '12 Wochen') + '<canvas style="left:20px;top:66px"></canvas>'
+        + kasten(20, 160, 60, 0, 'kl', kurz(D.von ?? D.reihe[0].n)) + kasten(70, 160, 201, 0, 'kl m', '<i class="pkt" style="background:var(--am)"></i>Fitness <i class="pkt" style="background:var(--or);margin-left:12px"></i>Ermüdung') + kasten(261, 160, 60, 0, 'kl r', D.anteil < 1 ? kurz(D.von + 83) : 'heute')
         + kasten(20, 182, 140, 0, 'zahl', zz(D.form, 'vz1')) + kasten(20, 215, 140, 0, 'kl', 'Form heute')
-        + kasten(181, 182, 140, 0, 'zahl r', D.delta == null ? '' : zz(D.delta, 'vz1')) + kasten(161, 215, 160, 0, 'kl r', 'Fitness in 4 Wochen');
+        + kasten(181, 182, 140, 0, 'zahl r', D.delta == null ? '' : zz(D.delta, 'vz1')) + kasten(161, 215, 160, 0, 'kl r', D.seit ? 'Fitness seit Start' : 'Fitness in 4 Wochen');
       const b = 301, hoch = 92, g = leinwand($('#dna canvas'), b, hoch), n = 150, R = D.reihe;
       const diff = R.map(x => x.e - x.f), lo = Math.min(...diff), hi = Math.max(...diff);
-      const abst = i => { const k = i / n * (R.length - 1), j = Math.floor(k), v = diff[j] + ((diff[j + 1] ?? diff[j]) - diff[j]) * (k - j); return 11 + 27 * (hi > lo ? (v - lo) / (hi - lo) : .5); };
+      const abst = i => { const k = Math.min(1, i / n / (D.anteil || 1)) * (R.length - 1), j = Math.floor(k), v = diff[j] + ((diff[j + 1] ?? diff[j]) - diff[j]) * (k - j); return 11 + 27 * (hi > lo ? (v - lo) / (hi - lo) : .5); };
       const roh = Array.from({ length: n + 1 }, (_, i) => abst(i)); // weiche Kurve statt Knick an jedem Lauftag
       const A = roh.map((_, i) => { let s = 0, w = 0; for (let k = -9; k <= 9; k++) if (roh[i + k] != null) { const q = Math.exp(-k * k / 32); s += roh[i + k] * q; w += q; } return s / w; });
       malen.push(t => {
         g.clearRect(0, 0, b, hoch); const teile = [];
         const P = (i, s) => { const w = i / n * Math.PI * 5 + t * .45 + s * Math.PI; return [i / n * (b - 6) + 3, hoch / 2 + A[i] * Math.sin(w), Math.cos(w)]; };
-        for (let i = 3; i < n; i += 5) { const p = P(i, 0), q = P(i, 1); teile.push([-2, () => { const v = g.createLinearGradient(0, p[1], 0, q[1]), a = .32; v.addColorStop(0, `rgba(245,185,58,${a})`); v.addColorStop(1, `rgba(242,106,46,${a})`); g.strokeStyle = v; g.lineWidth = 1.1; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); }]); }
+        const hell = i => D.anteil == null || i / n <= D.anteil ? 1 : .2; // noch offene Tage bis 12 Wochen bleiben blass
+        for (let i = 3; i < n; i += 5) { const p = P(i, 0), q = P(i, 1); teile.push([-2, () => { const v = g.createLinearGradient(0, p[1], 0, q[1]), a = .32 * hell(i); v.addColorStop(0, `rgba(245,185,58,${a})`); v.addColorStop(1, `rgba(242,106,46,${a})`); g.strokeStyle = v; g.lineWidth = 1.1; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); }]); }
         for (const s of [0, 1]) for (let i = 0; i < n; i++) {
           const p = P(i, s), q = P(i + 1, s), z = (p[2] + 1) / 2, f = s ? '242,106,46' : '245,185,58';
           teile.push([p[2], () => {
             g.lineCap = 'round'; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]);
-            if (z > .45) { g.strokeStyle = `rgba(${f},${.16 * z})`; g.lineWidth = 10 * z; g.stroke(); }
-            g.strokeStyle = `rgba(${f},${.22 + .78 * z})`; g.lineWidth = 1.4 + 2 * z; g.stroke();
+            if (z > .45) { g.strokeStyle = `rgba(${f},${.16 * z * hell(i)})`; g.lineWidth = 10 * z; g.stroke(); }
+            g.strokeStyle = `rgba(${f},${(.22 + .78 * z) * hell(i)})`; g.lineWidth = 1.4 + 2 * z; g.stroke();
           }]);
         }
         teile.sort((x, y) => x[0] - y[0]).forEach(x => x[1]());
@@ -586,7 +613,7 @@ function karten() {
     if (P.warum) fehlt('#puls', 'herz', 'Puls', P.warum);
     else {
       const da = P.tage.filter(Boolean), lo = Math.min(...da.map(x => x.min)) - 2, hi = Math.max(...da.map(x => x.max)) + 2, y = v => 150 - 52 * (v - lo) / (hi - lo);
-      let h = kopf('herz', 'Puls', 'letzte 12 Wochen');
+      let h = kopf('herz', 'Puls', W.ab && HEUTE - 84 < W.ab ? 'ab ' + kurz(W.ab) : 'letzte 12 Wochen');
       const wert = (l, t, v) => `<div class="kl m" style="left:${l}px;top:${t}px;width:43px;line-height:15px;font-size:11.5px;color:var(--tx)">${v}</div>`;
       P.tage.forEach((x, i) => {
         const l = 20 + i * 43;
@@ -605,50 +632,50 @@ function karten() {
     const G = W.geist;
     if (G.warum) fehlt('#geist', 'geist', 'Ghost Mode', G.warum);
     else {
-      const a = G.jetzt.s / 60, b = G.frueher.s / 60, lang = Math.ceil((Math.max(a, b) + 2) / 5) * 5, kurzz = Math.floor((Math.min(a, b) - 2) / 5) * 5;
+      const offen = !G.jetzt, damals = W.ab ? 'vor dem Start' : 'vor 12 Monaten', a = (G.jetzt || G.frueher).s / 60, b = G.frueher.s / 60, lang = Math.ceil((Math.max(a, b) + 2) / 5) * 5, kurzz = Math.floor((Math.min(a, b) - 2) / 5) * 5;
       const ort = m => (lang - m) / (lang - kurzz), cx = 150, cy = 158, r = 132; // links langsam, rechts schnell
       const pt = (f, rr) => { const w = Math.PI * (1 - f); return [cx + rr * Math.cos(w), cy - rr * Math.sin(w)]; };
       let s = '';
-      for (let i = 0; i < 54; i++) { const f = i / 53, [x1, y1] = pt(f, r), [x2, y2] = pt(f, r - 20); s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity="${f <= ort(a) + .01 ? .95 : .38}"/>`; }
+      for (let i = 0; i < 54; i++) { const f = i / 53, [x1, y1] = pt(f, r), [x2, y2] = pt(f, r - 20); s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity="${!offen && f <= ort(a) + .01 ? .95 : .38}"/>`; }
       const [gx, gy] = pt(ort(b), r - 10), [hx, hy] = pt(ort(a), r - 10);
       s += `<circle cx="${gx}" cy="${gy}" r="15" fill="#fff" opacity=".20"/><circle cx="${gx}" cy="${gy}" r="9" fill="#fff" opacity=".62"/>`
-        + `<circle cx="${hx}" cy="${hy}" r="24" fill="url(#gl)"/><circle cx="${hx}" cy="${hy}" r="10" fill="#F26A2E" stroke="#fff" stroke-width="2"/>`;
+        + (offen ? '' : `<circle cx="${hx}" cy="${hy}" r="24" fill="url(#gl)"/><circle cx="${hx}" cy="${hy}" r="10" fill="#F26A2E" stroke="#fff" stroke-width="2"/>`);
       $('#geist').innerHTML = kopf('geist', 'Ghost Mode', 'letzte 8 Wochen')
         + '<div id="reihe" aria-hidden="true">' + ['uhr', 'herz', 'berg', 'blitz', 'puls', 'flagge', 'ziel'].map(i => `<span>${ico(i)}</span>`).join('') + '</div>'
-        + `<svg style="left:20px;top:150px;overflow:visible" width="300" height="190" viewBox="0 0 300 190" role="img" aria-label="Tacho: heute ${mmss(G.jetzt.s)}, vor 12 Monaten ${mmss(G.frueher.s)} über 10 km"><defs><radialGradient id="gl"><stop offset="0" stop-color="#ff8a4c" stop-opacity=".9"/><stop offset="1" stop-color="#F26A2E" stop-opacity="0"/></radialGradient></defs>${s}</svg>`
-        + kasten(20, 232, 300, 0, 'm', '<span style="font-size:14px;color:rgba(244,241,236,.78)">Vorsprung</span>')
-        + kasten(20, 252, 300, 0, 'm', `<span style="font-size:50px;line-height:58px;font-weight:500;letter-spacing:-1.8px;font-variant-numeric:tabular-nums">${zz(G.vorsprung, 'vzzeit')}</span>`)
+        + `<svg style="left:20px;top:150px;overflow:visible" width="300" height="190" viewBox="0 0 300 190" role="img" aria-label="Tacho: ${offen ? 'heute noch offen' : 'heute ' + mmss(G.jetzt.s)}, ${damals} ${mmss(G.frueher.s)} über 10 km"><defs><radialGradient id="gl"><stop offset="0" stop-color="#ff8a4c" stop-opacity=".9"/><stop offset="1" stop-color="#F26A2E" stop-opacity="0"/></radialGradient></defs>${s}</svg>`
+        + kasten(20, 232, 300, 0, 'm', '<span style="font-size:14px;color:rgba(244,241,236,.78)">' + (offen ? 'Läufe ab 3 km' : 'Vorsprung') + '</span>')
+        + kasten(20, 252, 300, 0, 'm', `<span style="font-size:50px;line-height:58px;font-weight:500;letter-spacing:-1.8px;font-variant-numeric:tabular-nums">${offen ? G.da + ' von 3' : zz(G.vorsprung, 'vzzeit')}</span>`)
         + kasten(20, 318, 60, 0, 'kl', lang + ':00') + kasten(260, 318, 60, 0, 'kl r', kurzz + ':00')
-        + kasten(80, 318, 180, 0, 'kl m', G.vorsprung < 0 ? 'heute langsamer' : G.vorsprung > 0 ? 'heute schneller' : 'gleich schnell')
-        + kasten(28, 366, 140, 0, '', `<div class="kl"><i class="pkt" style="background:var(--or);box-shadow:0 0 10px var(--or)"></i>heute</div><div class="zahl" style="margin-top:3px">${mmss(G.jetzt.s)}</div>`)
-        + kasten(172, 366, 140, 0, 'r', `<div class="kl"><i class="pkt" style="background:rgba(255,255,255,.62)"></i>vor 12 Monaten</div><div class="zahl" style="margin-top:3px;opacity:.72">${mmss(G.frueher.s)}</div>`)
+        + kasten(80, 318, 180, 0, 'kl m', offen ? 'dann startet der Vergleich' : G.vorsprung < 0 ? 'heute langsamer' : G.vorsprung > 0 ? 'heute schneller' : 'gleich schnell')
+        + kasten(28, 366, 140, 0, '', `<div class="kl"><i class="pkt" style="background:var(--or);box-shadow:0 0 10px var(--or)"></i>heute</div><div class="zahl" style="margin-top:3px">${offen ? '–' : mmss(G.jetzt.s)}</div>`)
+        + kasten(172, 366, 140, 0, 'r', `<div class="kl"><i class="pkt" style="background:rgba(255,255,255,.62)"></i>${damals}</div><div class="zahl" style="margin-top:3px;opacity:.72">${mmss(G.frueher.s)}</div>`)
         + '<div style="left:28px;right:28px;top:440px;height:1px;background:rgba(255,255,255,.16)"></div>'
-        + kasten(20, 458, 300, 0, 'm', '<span style="font-size:17px;font-weight:500">Du gegen dich vor 12 Monaten</span>')
+        + kasten(20, 458, 300, 0, 'm', '<span style="font-size:17px;font-weight:500">Du gegen dich ' + damals + '</span>')
         + kasten(20, 484, 300, 0, 'kl m', '10 km, gleiche Anstrengung').replace('kl m" style="', 'kl m" style="color:rgba(244,241,236,.72);');
     }
   }
 
   { // Training Soundwave
     const S = W.welle, von = S.vor12, b = 476, hoch = 84;
-    if (!S.n) fehlt('#welle', 'ton', 'Training Soundwave', 'In den letzten 12 Monaten gibt es keinen Lauf.');
+    if (!S.n && !W.ab) fehlt('#welle', 'ton', 'Training Soundwave', 'In den letzten 12 Monaten gibt es keinen Lauf.');
     else {
-      const mx = Math.max(...W.jahr.map(l => l.last)), abst = Math.min(4.5, b / S.n), breit = Math.max(1, Math.min(2.6, abst * .62));
-      const xs = W.jahr.map(l => (l.nr + l.std / 24 - von) / (W.heute + 1 - von) * (b - 6) + 3); // gleiche Tage rücken auseinander
+      const mx = Math.max(1, ...W.jahr.map(l => l.last)), spanneT = Math.max(W.heute + 1 - von, W.ab ? 365 : 0), abst = Math.min(4.5, b / Math.max(1, S.n)), breit = Math.max(1, Math.min(2.6, abst * .62));
+      const xs = W.jahr.map(l => (l.nr + l.std / 24 - von) / spanneT * (b - 6) + 3); // gleiche Tage rücken auseinander
       for (let i = 1; i < xs.length; i++) xs[i] = Math.max(xs[i], xs[i - 1] + abst);
       for (let i = xs.length - 1, r = b - 2; i >= 0; i--, r -= abst) if (xs[i] > r) xs[i] = r; else break;
       let s = `<line x1="0" x2="${b}" y1="${hoch / 2}" y2="${hoch / 2}" stroke="rgba(215,205,192,.20)" stroke-width="1"/>`;
       W.jahr.forEach((l, i) => { const h = Math.max(3, hoch * l.last / mx), o = S.stark.has(l);
         s += `<line class="strich" x1="${xs[i]}" x2="${xs[i]}" y1="${(hoch - h) / 2}" y2="${(hoch + h) / 2}" stroke="${o ? '#F26A2E' : 'rgba(215,205,192,.42)'}" stroke-width="${breit}" stroke-linecap="round"${o ? ' style="filter:drop-shadow(0 0 5px #F26A2E)"' : ''}/>`; });
-      $('#welle').innerHTML = kopf('ton', 'Training Soundwave', kurz(von + 1) + ' bis heute')
-        + kasten(20, 66, 476, 0, 'zahl m', `<span style="color:#ff8145">${zz(S.km, 'eins')} km</span>`) + kasten(20, 99, 476, 0, 'kl m', 'letzte 12 Monate') + kasten(20, 114, 476, 0, 'kl m', 'jeder Lauf ein Strich')
+      $('#welle').innerHTML = kopf('ton', 'Training Soundwave', W.ab > HEUTE ? 'Start am ' + kurz(W.ab) : kurz(von + 1) + ' bis heute')
+        + kasten(20, 66, 476, 0, 'zahl m', `<span style="color:#ff8145">${zz(S.km, 'eins')} km</span>`) + kasten(20, 99, 476, 0, 'kl m', W.ab && von === W.ab - 1 ? 'seit deinem Neustart' : 'letzte 12 Monate') + kasten(20, 114, 476, 0, 'kl m', 'jeder Lauf ein Strich')
         + `<svg style="left:20px;top:134px;overflow:visible" width="${b}" height="${hoch}" role="img" aria-label="Belastung je Lauf der letzten 12 Monate">${s}</svg>`
-        + kasten(20, 224, 200, 0, 'zahl', zz(S.n, 'ganz') + '<small>Läufe</small>') + kasten(246, 224, 250, 0, 'zahl r', `<small style="margin:0 7px 0 0">längster Lauf</small>${zz(S.max, 'eins')}<small>km</small>`);
+        + kasten(20, 224, 200, 0, 'zahl', zz(S.n, 'ganz') + `<small>${S.n === 1 ? 'Lauf' : 'Läufe'}</small>`) + kasten(246, 224, 250, 0, 'zahl r', `<small style="margin:0 7px 0 0">längster Lauf</small>${zz(S.max, 'eins')}<small>km</small>`);
     }
   }
 
   { // Form-Welle
     const F = W.form;
-    $('#form').innerHTML = kopf('wellen', 'Form', 'letzte 12 Wochen') + '<canvas style="left:1px;top:66px;-webkit-mask:radial-gradient(150px 70px at 50% 50%,rgba(0,0,0,.18) 45%,#000);mask:radial-gradient(150px 70px at 50% 50%,rgba(0,0,0,.18) 45%,#000)"></canvas>'
+    $('#form').innerHTML = kopf('wellen', 'Form', F.seit ? 'ab ' + kurz(W.ab) : 'letzte 12 Wochen') + '<canvas style="left:1px;top:66px;-webkit-mask:radial-gradient(150px 70px at 50% 50%,rgba(0,0,0,.18) 45%,#000);mask:radial-gradient(150px 70px at 50% 50%,rgba(0,0,0,.18) 45%,#000)"></canvas>'
       + kasten(20, 100, 476, 0, 'm', `<span style="font-size:52px;line-height:56px;font-weight:500;letter-spacing:-1.8px">${zz(F.skala, 'ganz')}</span>`) + kasten(20, 157, 476, 0, 'm', `<span style="font-size:15px;color:rgba(244,241,236,.8)">${F.wort}</span>`)
       + kasten(20, 224, 230, 0, 'zahl', zz(F.km, 'eins') + '<small>Ø km pro Woche</small>') + kasten(246, 224, 250, 0, 'zahl r', zz(F.n, 'eins') + '<small>Läufe pro Woche</small>');
     const b = 514, h = 150, g = leinwand($('#form canvas'), b, h), farben = ['242,106,46', '245,185,58', '255,246,228', '150,170,205'];
@@ -666,7 +693,7 @@ function karten() {
 /* ---------- Run Galaxy ---------- */
 // Bedienung: Drehen (an/aus oder mit dem Finger ziehen), Zoom, Ebenen, Zeitraum, Stern antippen
 const GAL = { dreh: true, winkel: 0, uhr: 0, letzte: 0, zoom: 1, ebene: 0, monate: 12, wahl: null, finde: null };
-const EBENEN = ['Ebenen', 'Nur Sterne', 'Puls zu hoch'];
+const EBENEN = ['Ebenen', 'Nur Sterne', 'Puls zu hoch', 'Nur neue']; // die letzte nur nach einem Neustart
 function galaxieMalen() { if (RUHIG) malen.forEach(f => f(0, 1)); }
 function galaxieKnoepfe() {
   const k = n => $(`#leiste [data-g="${n}"]`), setz = (n, t, an) => { k(n).querySelector('span').textContent = t; k(n).classList.toggle('an', an); k(n).classList.toggle('glas', !an); k(n).setAttribute('aria-pressed', an); };
@@ -674,7 +701,7 @@ function galaxieKnoepfe() {
 }
 {
   const c = $('#galaxie'); let start = null;
-  const tu = { dreh: () => { if (RUHIG) GAL.winkel += Math.PI / 6; else GAL.dreh = !GAL.dreh; }, lupe: () => GAL.zoom = { 1: 1.4, 1.4: 1.8, 1.8: 1 }[GAL.zoom], ebenen: () => GAL.ebene = (GAL.ebene + 1) % 3, uhr: () => GAL.monate = { 12: 6, 6: 3, 3: 12 }[GAL.monate] };
+  const tu = { dreh: () => { if (RUHIG) GAL.winkel += Math.PI / 6; else GAL.dreh = !GAL.dreh; }, lupe: () => GAL.zoom = { 1: 1.4, 1.4: 1.8, 1.8: 1 }[GAL.zoom], ebenen: () => GAL.ebene = (GAL.ebene + 1) % (W.ab ? 4 : 3), uhr: () => GAL.monate = { 12: 6, 6: 3, 3: 12 }[GAL.monate] };
   $('#leiste').querySelectorAll('button').forEach(b => b.onclick = () => { tu[b.dataset.g](); galaxieKnoepfe(); galaxieMalen(); });
   c.addEventListener('pointerdown', e => { start = { x: e.clientX, y: e.clientY, w: GAL.winkel, zog: false }; try { c.setPointerCapture(e.pointerId); } catch { } });
   c.addEventListener('pointermove', e => { if (!start) return; const dx = e.clientX - start.x; if (!start.zog && Math.hypot(dx, e.clientY - start.y) < 8) return; start.zog = true; GAL.winkel = start.w + dx * .006; galaxieMalen(); });
@@ -682,9 +709,10 @@ function galaxieKnoepfe() {
   c.addEventListener('pointercancel', () => start = null);
 }
 function galaxie() {
-  const X = W.galaxie, E = $('#etikett'); $('#tip').hidden = true; GAL.finde = null; GAL.letzte = 0;
+  if (!W.ab && GAL.ebene === 3) GAL.ebene = 0;
+  const X = W.galaxie, vorher = l => W.ab && l.nr < W.ab, E = $('#etikett'); $('#tip').hidden = true; GAL.finde = null; GAL.letzte = 0;
   if (!X) { E.innerHTML = kasten(20, 16, 278, 0, '', '<b style="font-size:20px;font-weight:500">Run Galaxy</b><p class="kl" style="white-space:normal;margin-top:6px">Zu wenige Läufe mit Puls in den letzten 12 Monaten, darum bleibt die Galaxie leer.</p>'); return; }
-  E.innerHTML = kasten(20, 14, 200, 0, '', '<h2 style="font-size:20px;font-weight:500;letter-spacing:-.2px">Run Galaxy</h2>') + kasten(20, 41, 220, 0, 'kl', X.G.length + ' Läufe · jeder Lauf ein Stern')
+  E.innerHTML = kasten(20, 14, 200, 0, '', '<h2 style="font-size:20px;font-weight:500;letter-spacing:-.2px">Run Galaxy</h2>') + kasten(20, 41, 220, 0, 'kl', W.ab ? X.neu + (X.neu === 1 ? ' neuer Lauf' : ' neue Läufe') + ' · blass: vorher' : X.G.length + ' Läufe · jeder Lauf ein Stern')
     + kasten(218, 18, 80, 0, 'zahl r', `<span style="color:#ff8145">${zz(X.aus, 'ganz')}</span>`)
     + '<div style="left:20px;right:20px;top:69px;height:1px;background:var(--li)"></div>'
     + kasten(20, 82, 210, 0, 'kl', '<i class="pkt" style="background:var(--or);box-shadow:0 0 8px var(--or)"></i>Puls zu hoch fürs Tempo') + kasten(198, 82, 100, 0, 'kl r', '<i class="pkt" style="background:#FFF6E4;box-shadow:0 0 8px #F7BE5C"></i>im Soll');
@@ -697,15 +725,15 @@ function galaxie() {
 
   // Achsen: x Tempo (rechts schneller), y Puls (oben höher), z Datum (vorne heute)
   const HX = 430, HY = 108, HZ = 290, reihe = k => { const v = G.map(l => l[k]).sort((a, b) => a - b); return [v[0], v.at(-1)]; };
-  const [tMin, tMax] = reihe('tempo'), [pMin, pMax] = reihe('hr'), z0 = W.welle.vor12;
-  const fx = v => tMax > tMin ? (.92 - 1.84 * (v - tMin) / (tMax - tMin)) * HX : 0, fy = v => pMax > pMin ? (-.9 + 1.8 * (v - pMin) / (pMax - pMin)) * HY : 0, fz = n => (-1 + 2 * (n - z0) / (W.heute - z0)) * HZ;
+  const [tMin, tMax] = reihe('tempo'), [pMin, pMax] = reihe('hr'), z0 = vorMonaten(W.heute, 12);
+  const fx = v => tMax > tMin ? (.92 - 1.84 * (v - tMin) / (tMax - tMin)) * HX : 0, fy = v => pMax > pMin ? (W.ab ? -.3 + 1.2 * (v - pMin) / (pMax - pMin) : -.9 + 1.8 * (v - pMin) / (pMax - pMin)) * HY : 0, fz = n => (-1 + 2 * (n - z0) / (W.heute - z0)) * HZ;
   const S = G.map(l => ({ l, x: fx(l.tempo), y: fy(l.hr), z: fz(l.nr + l.std / 24) }));
   const dist = (a, b) => ((a.x - b.x) / 150) ** 2 + ((a.y - b.y) / 60) ** 2 + ((a.z - b.z) / 130) ** 2;
   S.forEach(a => a.dicht = summe(S, b => Math.exp(-dist(a, b) / 2)));
   const ges = summe(S, a => a.dicht ** 2), K = { x: summe(S, a => a.x * a.dicht ** 2) / ges, y: summe(S, a => a.y * a.dicht ** 2) / ges, z: summe(S, a => a.z * a.dicht ** 2) / ges };
   const weit = S.map(a => Math.sqrt(dist(a, K))).sort((a, b) => a - b), q1 = weit[Math.floor(weit.length * .4)], q2 = weit[Math.floor(weit.length * .75)];
   const eng = Math.min(1, (45 / S.length) ** .42), sanft = Math.min(1, (45 / S.length) ** .3); // viele Läufe: kleinere, zartere Sterne
-  S.forEach(a => { const d = Math.sqrt(dist(a, K)); a.farbe = a.l.aus ? 'or' : d <= q1 ? 'we' : d <= q2 ? 'am' : 'bl'; a.r = (9 + 6.2 * Math.sqrt(a.l.km || 1)) * eng; a.held = a.l === X.held; });
+  S.forEach(a => { const d = Math.sqrt(dist(a, K)); a.alt = !!vorher(a.l); a.farbe = a.alt ? 'bl' : a.l.aus ? 'or' : d <= q1 ? 'we' : d <= q2 ? 'am' : 'bl'; a.r = (9 + 6.2 * Math.sqrt(a.l.km || 1)) * eng * (a.alt ? .7 : 1); a.held = a.l === X.held; });
 
   // Staub um die dichtesten Stellen
   const staub = Array.from({ length: 2000 }, () => { let w = r() * ges, i = 0; while (i < S.length - 1 && (w -= S[i].dicht ** 2) > 0) i++;
@@ -720,11 +748,11 @@ function galaxie() {
   const tip = $('#tip'); let tw = 0, th = 0;
   const zeigTip = Hd => {
     const d = vonNr(Hd.nr), lang = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'][d.w];
-    tip.innerHTML = `<b>${lang}, ${d.t}. ${MO[d.m]}</b><br>${komma(Hd.km, 2)} km · ${mmss(Hd.tempo * 60)} /km · ${komma(Hd.hr, 0)} bpm<br>` + (Hd.aus ? '<em>Puls zu hoch</em>' : Hd === X.held ? 'höchster Puls fürs Tempo, noch im Soll' : 'Puls im Soll');
+    tip.innerHTML = `<b>${lang}, ${d.t}. ${MO[d.m]}</b><br>${komma(Hd.km, 2)} km · ${mmss(Hd.tempo * 60)} /km · ${komma(Hd.hr, 0)} bpm<br>` + (vorher(Hd) ? 'vor deinem Neustart' : Hd.aus ? '<em>Puls zu hoch</em>' : Hd === X.held ? 'höchster Puls fürs Tempo, noch im Soll' : 'Puls im Soll');
     tip.hidden = false; tw = tip.offsetWidth; th = tip.offsetHeight;
   };
   GAL.wahl = S.find(a => a.held) || null; if (GAL.wahl) zeigTip(GAL.wahl.l);
-  const grenzeZ = () => fz(vorMonaten(W.heute, GAL.monate)), sichtbar = a => (GAL.monate === 12 || a.z >= grenzeZ()) && (GAL.ebene < 2 || a.l.aus);
+  const grenzeZ = () => fz(vorMonaten(W.heute, GAL.monate)), sichtbar = a => (GAL.monate === 12 || a.z >= grenzeZ()) && (GAL.ebene < 2 || !a.alt && (GAL.ebene === 3 || a.l.aus));
   GAL.finde = (x, y) => { // nächster sichtbarer Stern unter dem Finger
     let best = null, d = 44; for (const a of S) if (a.q && sichtbar(a)) { const n = Math.hypot(a.q[0] - x, a.q[1] - y); if (n < d) { d = n; best = a; } }
     if (best) { GAL.wahl = best; zeigTip(best.l); galaxieMalen(); }
@@ -757,14 +785,14 @@ function galaxie() {
     let f = -1; if (!GAL.ebene) for (const p of staub) { if (p.z < gz) continue; const q = pos(p); if (p.f !== f) g.fillStyle = farbe[f = p.f]; g.globalAlpha = p.a * (flug < 1 ? .35 + .65 * flug : 1); const s = p.g * q[2]; g.fillRect(q[0] - s / 2, q[1] - s / 2, s, s); }
 
     // Linie in Zeitfolge
-    const Q = S.map(pos); g.globalAlpha = flug ** 3; g.strokeStyle = `rgba(255,226,186,${.2 * sanft * eng})`; g.lineWidth = .7; g.beginPath(); if (!GAL.ebene) { let neu = true; Q.forEach((q, i) => { if (S[i].z < gz) return; neu ? g.moveTo(q[0], q[1]) : g.lineTo(q[0], q[1]); neu = false; }); } g.stroke();
+    const Q = S.map(pos); g.globalAlpha = flug ** 3; g.strokeStyle = `rgba(255,226,186,${.2 * sanft * eng})`; g.lineWidth = .7; g.beginPath(); if (!GAL.ebene) { let neu = true; Q.forEach((q, i) => { if (S[i].z < gz || S[i].alt) return; neu ? g.moveTo(q[0], q[1]) : g.lineTo(q[0], q[1]); neu = false; }); } g.stroke();
     tip.style.visibility = GAL.wahl && sichtbar(GAL.wahl) ? '' : 'hidden';
 
     // Sterne mit Tiefenunschärfe: weit weg von der Mitte größer und blasser
     S.forEach((a, i) => {
       a.q = Q[i]; if (!sichtbar(a)) return;
-      const q = Q[i], tief = Math.min(1, Math.abs(q[3]) / 420), puls = a.l.aus && !RUHIG ? 1 + .13 * Math.sin(t * 2.4 + i) : 1, R = a.r * q[2] * (1 + .55 * tief) * puls * 1.55;
-      g.globalAlpha = (1 - (a.l.aus ? .25 : .5) * tief) * (a.l.aus ? 1 : sanft); g.drawImage(SP[a.farbe], q[0] - R, q[1] - R, 2 * R, 2 * R);
+      const q = Q[i], tief = Math.min(1, Math.abs(q[3]) / 420), puls = a.l.aus && !a.alt && !RUHIG ? 1 + .13 * Math.sin(t * 2.4 + i) : 1, R = a.r * q[2] * (1 + .55 * tief) * puls * 1.55;
+      g.globalAlpha = (1 - (a.l.aus ? .25 : .5) * tief) * (a.l.aus ? 1 : sanft) * (a.alt ? .4 : 1); g.drawImage(SP[a.farbe], q[0] - R, q[1] - R, 2 * R, 2 * R);
       if (a === GAL.wahl) {
         const e = (RUHIG ? 0 : 1.5 * Math.sin(t * 2.4)) + 19; g.globalAlpha = flug; g.strokeStyle = 'rgba(255,170,124,.95)'; g.lineWidth = 1.4; g.beginPath(); g.arc(q[0], q[1], e, 0, 7); g.stroke();
         // Tooltip bleibt im freien Bereich zwischen Gruß, Etikett und Werkzeugleiste

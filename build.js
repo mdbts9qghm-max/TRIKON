@@ -1,4 +1,4 @@
-// node build.js [--name Name] [--out Datei] [export.csv | workouts.csv | export.zip ...]
+// node build.js [--name Name] [--ab JJJJ-MM-TT] [--out Datei] [export.csv | workouts.csv | export.zip ...]
 // Ohne Daten entsteht die Seite mit Beispieldaten (index.html im Repo). Mit Daten: Trainings-Dashboard.html, nicht einchecken.
 const fs = require('fs'), path = require('path');
 const { liesDatei, vereine, csvAusZip } = require('./src/parse.js');
@@ -16,7 +16,7 @@ const { liesDatei, vereine, csvAusZip } = require('./src/parse.js');
       for (const t of texte) { const neu = liesDatei(t); akt = vereine(akt, neu); console.log(path.basename(d), neu.length, 'Aktivitäten'); }
     }
     const z = {}; akt.forEach(a => z[a.art] = (z[a.art] || 0) + 1); console.log(z, akt[0].d, 'bis', akt.at(-1).d);
-    setze('/*DATEN*/null/*ENDE*/', JSON.stringify({ name: opt.name || null, akt }).replace(/</g, '\\u003c'));
+    setze('/*DATEN*/null/*ENDE*/', JSON.stringify({ name: opt.name || null, ...(opt.ab ? { neu: Date.parse(opt.ab + 'T00:00:00Z') / 864e5 } : {}), akt }).replace(/</g, '\\u003c'));
   }
   fs.writeFileSync(opt.out || path.join(__dirname, dateien.length ? 'Trainings-Dashboard.html' : 'index.html'), html);
 })();

@@ -167,11 +167,11 @@ function abgleich(E, A, Z) {
 
 /* Plan über alle Wochen. Z = gespeicherter Zustand: { start, haken, verschoben, krank, wochen } */
 function plane(akt, heute, W, V, Z) {
-  const start0 = Z.start && Z.start <= heute && (Z.wochen || []).length ? Z.start : heute, w = planWerte(akt, heute, W, start0), rennNr = isoNr(ZIEL.datum), rennMo = montagVon(rennNr), jetztMo = montagVon(heute);
+  const start0 = Z.neu > heute ? Z.neu : Z.start && Z.start <= heute && (Z.wochen || []).length ? Z.start : heute, w = planWerte(akt, heute, W, start0), rennNr = isoNr(ZIEL.datum), rennMo = montagVon(rennNr), jetztMo = montagVon(heute);
   const P = { w, V, heute, rennNr, tage: rennNr - heute, wochen: [], gruende: [], ampel: w.ampel };
   if (heute > rennNr) { P.vorbei = true; P.wochen = (Z.wochen || []).map(x => ({ ...x, vergangen: true, e: abgleich(x.e.map(y => ({ ...y, nr: x.mo + (Z.verschoben[y.id] ?? y.tag) })), w.A, Z) })); return P; }
-  const alt = new Map((Z.wochen || []).map(x => [x.mo, x]));
-  const startNr = start0, startMo = montagVon(startNr), n = (rennMo - startMo) / 7 + 1, i0 = (jetztMo - startMo) / 7;
+  const alt = new Map((start0 > heute ? [] : Z.wochen || []).map(x => [x.mo, x]));
+  const startNr = start0, startMo = montagVon(startNr), n = (rennMo - startMo) / 7 + 1, i0 = Math.max(0, (jetztMo - startMo) / 7);
   P.startNr = startNr; P.i0 = i0;
   const maxMin = V.std * 60, sig = JSON.stringify(V);
   // Reicht der Rahmen nicht, fällt zuerst Kraft weg, dann die dritte Schwimm-, dann die dritte Radeinheit
@@ -278,7 +278,7 @@ function details(x, P, wo) {
   const ein = teil(.2), aus = teil(.12, 5, 10), haupt = m - ein - aus, radL = `Gefühl 3 bis 4 von 10${w.pulsLocker ? `, Puls höchstens ${w.pulsLocker - 10} bpm (Annahme)` : ''}`;
   const umfang = w.einstieg[x.art] ? `Für ${SPORT[x.art]} gab es in den 4 Wochen vor dem Planstart keine Daten, darum startest du mit dem Einstiegswert ${x.art === 'rad' ? '2 mal 60' : x.art === 'schwimmen' ? '2 mal 30' : '3 mal 20'} Minuten pro Woche.` : `Du kamst zuletzt auf ${Math.round(w.start[x.art] || w.schnitt4)} Minuten ${SPORT[x.art]} pro Woche, von dort wächst der Umfang.`;
   const woche = wo.einstieg ? umfang : `Der Umfang steigt ab deinem Startwert von ${std(P.anfang)} um höchstens 8 % pro Woche, diese Woche sind es ${std(wo.soll)}.`;
-  const zehn = T ? `Deine 10-km-Zeit von ${mmss(w.zehn)} aus dem Ghost Mode legt das Tempo fest.` : woche;
+  const zehn = T ? `Deine 10-km-Zeit von ${mmss(w.zehn)} aus deinen schnellsten Läufen legt das Tempo fest.` : woche;
   switch (k) {
     case 'lauf-locker': d.aufbau = [`${ein} min sehr locker einlaufen`, `${haupt} min gleichmäßig locker`, `${aus} min austrudeln`]; d.ziel = lock; d.warum = zehn; break;
     case 'lauf-lang': d.aufbau = [`${ein} min sehr locker einlaufen`, `${haupt} min ruhig und gleichmäßig, Gehpausen sind erlaubt`, `${aus} min austrudeln`]; d.ziel = lock; d.warum = w.laengster ? `Dein längster Lauf in den 4 Wochen vor dem Planstart hatte ${komma(w.laengster)} km. Das war die Obergrenze zum Start, danach kommen höchstens 1,5 km pro Woche dazu.` : woche; break;
