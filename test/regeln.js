@@ -2,13 +2,14 @@
 const { chromium } = require('playwright'), path = require('path');
 (async () => {
   const b = await chromium.launch(), p = await (await b.newContext({ timezoneId: 'Europe/Berlin' })).newPage(); p.on('pageerror', e => { console.log('FEHLER', e.stack); process.exitCode = 1; });
+  await p.clock.setFixedTime(new Date('2026-12-25T10:00:00+01:00')); // festes Datum, damit das Ergebnis nicht vom Tag abhängt
   await p.goto('file://' + path.resolve(process.argv[2] || 'index.html')); await p.waitForTimeout(400);
   const R = await p.evaluate(() => {
     const fehler = [], zusatz = []; let faelle = 0, wochen = 0, einheiten = 0;
     const leer = () => ({ haken: {}, verschoben: {}, krank: null, start: null, wochen: [] }), basis = { ...VORGABEN };
     const packe = P => P.wochen.map(w => ({ ...w, e: w.e.map(x => ({ ...x })) }));
     function pruefe(name, akt, heute, V, Z = leer(), x = {}) {
-      faelle++; const W = rechne(akt, heute), P = plane(akt, heute, W, V, Z), F = s => fehler.push(name + ': ' + s), M = V.std * 60, w = P.w;
+      faelle++; if (Z.neu) akt = akt.filter(a => isoNr(a.d) >= Z.neu); const W = rechne(akt, heute), P = plane(akt, heute, W, V, Z), F = s => fehler.push(name + ': ' + s), M = V.std * 60, w = P.w;
       if (P.vorbei) return P; const L = P.wochen, n = L.length, ende = L.at(-1).e.find(e => e.art === 'rennen');
       if (!ende || ende.nr !== isoNr(ZIEL.datum) || Math.max(...L.flatMap(w => w.e.map(e => e.nr))) !== ende.nr) F('endet nicht am Wettkampftag');
       let last = null, maxLang = null, maxRad = null, nrs = new Map(), vorige = null;
@@ -99,6 +100,16 @@ const { chromium } = require('playwright'), path = require('path');
         if (A.length !== 1 || A[0].nr !== ziel) fehler.push(`Verschoben nach hinten, Tag ${t}: ${A.map(x => x.nr - ziel)}`); if (B.length !== 1 || B[0].nr !== frueh) fehler.push(`Verschoben nach vorn, Tag ${t}: ${B.map(x => x.nr - frueh)}`); if (h >= ziel) warA = A[0]?.fertig; if (h >= frueh) warB = B[0]?.fertig;
         const ist = E.filter(x => x.ist).map(x => x.ist); if (new Set(ist).size !== ist.length) fehler.push('Aktivität doppelt abgehakt, Tag ' + t); }
       if (!warA || !warB) fehler.push('Verschobene Einheit nicht abgehakt ' + warA + warB); }
+    // Neustart: Alte Werte wirken nirgends, die drei Tests kommen, rücken nach, bis sie gültig sind, und legen fest, was locker ist
+    { const F = s => fehler.push('Einstufung: ' + s), neu = D0 + 1, leben = (tage, macht, alt = echt) => { const Zn = { ...leer(), neu }, akt = [...alt]; let P; const amp = {}; for (let t = 0; t <= tage; t++) { const h = D0 + t; P = pruefe('Leben Tag ' + t, akt, h, basis, Zn, { kurz: true }); Zn.start = P.startNr; Zn.wochen = packe(P); amp[P.ampel] = (amp[P.ampel] || 0) + 1; for (const x of P.wochen.flatMap(w => w.e).filter(x => x.nr === h)) for (const a of macht(x, t) || []) akt.push({ d: iso(h).slice(0, 11) + '1' + akt.length % 10 + ':0' + akt.length % 7, ...a }); } P = pruefe('Leben Ende', akt, D0 + tage + 1, basis, Zn, { kurz: true }); return { P, amp, akt }; };
+      const norm = x => x.typ === 'test' ? (x.art === 'lauf' ? [{ art: 'lauf', km: 1.2, s: 600, hr: 145, mx: 150, p: 500 }, { art: 'lauf', km: 3, s: 1080, hr: 180, mx: 192, p: 360 }] : x.art === 'rad' ? [{ art: 'rad', km: 5, s: 900, hr: 120, mx: 130 }, { art: 'rad', km: 10, s: 1200, hr: 165, mx: 175 }] : [{ art: 'schwimmen', km: .3, s: 480, hr: null, mx: null }, { art: 'schwimmen', km: .4, s: 520, hr: null, mx: null }]) : x.art === 'rennen' ? null : [{ art: x.art, km: x.km, s: x.min * 60, hr: x.art === 'kraft' ? 110 : x.art === 'lauf' ? 146 : 132, mx: 160, ...(x.art === 'lauf' ? { p: Math.round(x.min * 60 / x.km) } : {}) }];
+      const a = leben(27, norm), w = a.P.w, tests = P => P.wochen.flatMap(w => w.e).filter(x => x.typ === 'test');
+      if (!w.stand || !w.eich.rad || !w.eich.schwimmen) F('nicht eingestuft ' + JSON.stringify([w.stand, w.eich])); else { const z = 1080 * (10 / 3) ** 1.06; if (Math.abs(w.zehn - z) > 1) F('10 km ' + w.zehn + ' statt ' + z); if (w.maxPuls !== 192 || w.pulsLocker < 146 || w.pulsLocker > 154) F('Puls ' + w.maxPuls + ' ' + w.pulsLocker); if (w.pulsRad !== 140) F('Rad ' + w.pulsRad); if (Math.abs(w.tempoS.locker[0] - 143) > .1) F('Schwimmen ' + w.tempoS.locker); }
+      if (!tests(a.P).filter(x => x.vergangen !== false && x.nr < D0 + 28).every(x => x.fertig)) F('Test nicht abgehakt'); if (a.amp.rot) F('Ampel rot trotz Plan ' + JSON.stringify(a.amp));
+      const b = leben(27, norm, []); if (JSON.stringify(b.P.wochen.map(w => w.e.map(e => [e.id, e.nr, e.min]))) !== JSON.stringify(a.P.wochen.map(w => w.e.map(e => [e.id, e.nr, e.min])))) F('alte Daten verändern den Plan');
+      const c = leben(20, x => x.typ === 'test' ? null : norm(x)); for (const art of ['lauf', 'rad', 'schwimmen']) if (!tests(c.P).some(x => x.art === art && x.nr > D0 + 20 && x.nr < D0 + 36)) F('verpasster Test rückt nicht nach: ' + art); if (c.P.w.tempo) F('Tempo ohne Test');
+      const T0 = pruefe('Einstufung Start', echt, D0, basis, { ...leer(), neu }), e = T0.wochen.flatMap(w => w.e), ll = e.find(x => x.slot === 'll'); if (ll.km !== 10) F('erster langer Lauf ' + ll.km); if (T0.w.stand || T0.w.maxPuls || T0.w.form != null) F('alte Werte im Plan');
+      zusatz.push('Einstufung: ' + tests(T0).map(x => x.art + ' ' + iso(x.nr).slice(0, 10)).join(', ')); zusatz.push('Ampel in den ersten 4 Wochen nach Plan: ' + JSON.stringify(a.amp) + ', locker danach ' + w.tempo.locker.map(x => mmss(x)) + ' Puls ' + w.pulsLocker); }
     { const Zu = leer(); let Q; for (let t = 0; t <= 21; t++) { Q = plane(echt, D0 + t, rechne(echt, D0 + t), basis, Zu); Zu.start = Q.startNr; Zu.wochen = packe(Q); if (t < 17) Q.wochen[Q.i0].e.forEach((x, i) => { if (x.nr === D0 + t && i % 3 === 0) Zu.haken[x.id] = true; }); } zusatz.push(`Untererfüllung: ${Q.erfuellt ? Math.round(Q.erfuellt * 100) + ' % erkannt' : 'nicht erkannt'}, Woche danach ${Q.wochen[Q.i0].soll} min`); }
     return { faelle, wochen, einheiten, fehler: fehler.length, erste: [...new Map(fehler.map(f => [f.replace(/^[^:]*: /, '').replace(/\d+/g, '#'), f])).values()].slice(0, 25), zusatz };
   });
