@@ -61,7 +61,7 @@ function maleWeg() {
   const br = (W2 - luft * (phasen.length - 1)) / n, x0 = i => i * br + luft * phasen.findIndex(p => i <= p.bis), mx = Math.max(...P.wochen.map(x => Math.max(x.soll, x.mo <= HEUTE ? istMinuten(x) : 0)), 60), h = m => (u - o) * m / mx;
   let s = '', alt = -1;
   for (const p of phasen) { const a = x0(p.von), e = x0(p.bis) + br, tx = p.art === 'taper'; const lab = p.art === 'spezifisch' ? 'Spezifisch' : tx ? 'Taper' : PHASEN[p.art];
-    s += `<line x1="${a}" x2="${e - 2}" y1="${28}" y2="28" stroke="rgba(255,255,255,.28)" stroke-width="2"/>` + (e - a > (lab.length * 8) || tx ? `<text x="${tx ? (a + e) / 2 : a}" y="18" ${tx ? 'text-anchor="middle"' : ''} fill="rgba(236,230,220,.8)">${lab}</text>` : ''); }
+    s += `<line x1="${a}" x2="${e - 2}" y1="${28}" y2="28" stroke="rgba(255,255,255,.28)" stroke-width="2"/>` + (e - a > (lab.length * 7.5) || tx ? `<text x="${tx ? (a + e) / 2 : a}" y="18" ${tx ? 'text-anchor="middle"' : ''} fill="rgba(236,230,220,.8)">${lab}</text>` : ''); }
   P.wochen.forEach((x, i) => {
     const l = x0(i) + 1.5, b = Math.max(3, br - 4), jetzt = i === P.i0, m = x.vergangen || x.auftakt ? sollMinuten(x) : x.soll, ist = x.mo <= HEUTE ? istMinuten(x) : 0, hh = Math.max(3, h(m)), al = { grundlage: .30, aufbau: .42, spezifisch: .56, taper: .42 }[x.phase] * (x.erholung ? .55 : 1);
     s += `<rect x="${l}" y="${u - hh}" width="${b}" height="${hh}" rx="${Math.min(5, b / 2)}" fill="${jetzt ? '#F26A2E' : `rgba(244,232,214,${al})`}" ${jetzt ? 'style="filter:drop-shadow(0 0 8px #F26A2E)"' : ''}><title>${woche(x.mo)}: ${std(m)}</title></rect>`;
