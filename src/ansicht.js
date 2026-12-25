@@ -33,7 +33,7 @@ function zeichnePlan() {
   $('#ziel').innerHTML = pk('flagge', ZIEL.name) + `<div class="leise" style="margin-top:5px">${TAGLANG[d.w]}, ${d.t}. ${['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'][d.m]} ${d.j}</div>`
     + (tage < 0 ? '<div class="cd"><b>Geschafft</b></div>' : tage === 0 ? '<div class="cd"><b>Heute</b></div>' : `<div class="cd"><b>${tage}</b><span>${tage === 1 ? 'Tag' : 'Tage'}</span>${wo ? `<em>${wo} ${wo === 1 ? 'Woche' : 'Wochen'}${rest ? ` und ${rest} ${rest === 1 ? 'Tag' : 'Tage'}` : ''}</em>` : ''}</div>`) + `<div class="di">${dis}</div>`;
   // Heute
-  const E = P.vorbei ? [] : P.wochen[P.i0].e.filter(x => x.nr === HEUTE), naechste = P.vorbei ? null : P.wochen.slice(P.i0).flatMap(x => x.e).filter(x => x.nr > HEUTE && !x.pause).sort((a, b) => a.nr - b.nr)[0];
+  const E = P.vorbei ? [] : P.wochen.flatMap(x => x.e).filter(x => x.nr === HEUTE), naechste = P.vorbei ? null : P.wochen.flatMap(x => x.e).filter(x => x.nr > HEUTE && !x.pause).sort((a, b) => a.nr - b.nr)[0];
   const AT = { rot: ['#ff5d4d', 'Rot', 'weniger, nichts Intensives'], gelb: ['#F5B93A', 'Gelb', 'höchstens 1 mal intensiv'], 'grün': ['#7fcf8a', 'Grün', 'Training wie geplant'] }[P.ampel];
   $('#heute').innerHTML = pk('uhr', 'Heute', `${WT[vonNr(HEUTE).w]}, ${kurz(HEUTE)}`)
     + (AT ? `<div class="amp"><i style="background:${AT[0]};box-shadow:0 0 14px ${AT[0]}"></i><b style="font-weight:500">${AT[1]}, Form ${w.form}</b><span class="leise">${AT[2]}</span></div>` : '<div class="amp leise">Keine Ampel: Es fehlen Trainingsdaten.</div>')
@@ -51,12 +51,14 @@ function zeichnePlan() {
   $('#darum').innerHTML = pk('frage', 'Darum dieser Plan') + (P.gruende.length ? P.gruende.map(g => `<div class="g"><b>${g.wert}</b>${g.satz}</div>`).join('') : '<div class="g">Der Wettkampf liegt hinter dir, darum gibt es hier nichts mehr zu steuern.</div>');
 }
 
+// Alles, was in dieser Woche liegt, auch aus Nachbarwochen hierher Verschobenes
+const inWoche = wo => P.wochen.flatMap(w => w.e).filter(x => x.nr >= wo.mo && x.nr < wo.mo + 7);
 function istMinuten(wo) { // tatsächlich trainiert: Aktivitäten der Woche plus nur Abgehaktes, zu dem es keine Aktivität gibt
-  const A = P.w.A.filter(a => a.nr >= Math.max(wo.mo, wo.auftakt ? P.startNr ?? wo.mo : wo.mo) && a.nr < wo.mo + 7), frei = A.filter(a => !wo.e.some(x => x.ist === a));
-  const nurHaken = wo.e.filter(x => x.fertig && !x.ist).filter(x => { const i = frei.findIndex(a => a.art === x.art); if (i < 0) return true; frei.splice(i, 1); return false; }); // an einem anderen Tag trainiert
+  const E = inWoche(wo), A = P.w.A.filter(a => a.nr >= Math.max(wo.mo, wo.auftakt ? P.startNr ?? wo.mo : wo.mo) && a.nr < wo.mo + 7), frei = A.filter(a => !E.some(x => x.ist === a));
+  const nurHaken = E.filter(x => x.fertig && !x.ist).filter(x => { const i = frei.findIndex(a => a.art === x.art); if (i < 0) return true; frei.splice(i, 1); return false; }); // an einem anderen Tag trainiert
   return summe(A, a => a.min) + summe(nurHaken, x => x.min);
 }
-const sollMinuten = wo => summe(wo.e.filter(x => !x.pause), x => x.min);
+const sollMinuten = wo => summe(inWoche(wo).filter(x => !x.pause), x => x.min);
 
 function zeichneWoche() {
   const wo = P.wochen[sichtWoche]; if (!wo) { $('#woche').innerHTML = pk('kalender', 'Diese Woche') + '<p>Der Plan ist zu Ende.</p>'; return; }
@@ -64,7 +66,7 @@ function zeichneWoche() {
   $('#woche').innerHTML = `<div class="pk"><div class="sym">${ico('kalender')}</div><h2>${diese ? 'Diese Woche' : 'Woche ' + (sichtWoche + 1) + ' von ' + P.wochen.length}</h2><span class="leise" style="white-space:nowrap">${woche(wo.mo)}</span><span class="leise zus" style="white-space:nowrap">${PHASEN[wo.phase]}${art ? ' · ' + art : ''}</span>
     <div class="stunden"><span class="leise">geplant</span> ${std(sollMinuten(wo))} <span class="leise" style="margin-left:10px">${wo.vergangen ? 'tatsächlich' : 'erledigt'}</span> ${wo.mo <= HEUTE ? std(istMinuten(wo)) : '–'}</div>
     <button class="pfeil tipp" aria-label="Woche zurück" ${sichtWoche ? '' : 'disabled'}>${ico('links')}</button><button class="pfeil tipp" aria-label="Woche vor" ${sichtWoche < P.wochen.length - 1 ? '' : 'disabled'}>${ico('rechts')}</button></div>
-    <div id="tage">${WT.map((t, i) => { const n = wo.mo + i, e = wo.e.filter(x => x.nr === n).sort((a, b) => (a.zeit ?? 1) - (b.zeit ?? 1)); return `<div class="tagsp${n === HEUTE ? ' jetzt' : ''}"><h3>${t} ${vonNr(n).t}.</h3><div class="li">${e.map(pilleEh).join('') || `<div class="frei">${n < P.startNr ? '–' : 'frei'}</div>`}</div></div>`; }).join('')}</div>`;
+    <div id="tage">${WT.map((t, i) => { const n = wo.mo + i, e = inWoche(wo).filter(x => x.nr === n).sort((a, b) => (a.zeit ?? 1) - (b.zeit ?? 1)); return `<div class="tagsp${n === HEUTE ? ' jetzt' : ''}" data-nr="${n}"><h3>${t} ${vonNr(n).t}.</h3><div class="li">${e.map(pilleEh).join('') || `<div class="frei">${n < P.startNr ? '–' : 'frei'}</div>`}</div></div>`; }).join('')}</div>`;
   const [a, b] = $('#woche').querySelectorAll('.pfeil'); a.onclick = () => blaettern(-1); b.onclick = () => blaettern(1);
 }
 function blaettern(k) { sichtWoche = klemm(sichtWoche + k, 0, P.wochen.length - 1); zeichneWoche(); if (document.body.classList.contains('hoch')) einpassen(); }
@@ -100,23 +102,61 @@ function schliesse() { $('#ebene').hidden = true; vorher?.focus?.({ preventScrol
 $('#ebene').onclick = e => { if (e.target.id === 'ebene') schliesse(); };
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#ebene').hidden) schliesse(); });
 
+const darfWandern = x => x.art !== 'rennen' && !x.pause && !x.ist && !x.fertig && !P.vorbei;
+// Einheit auf einen Tag legen: eigene Woche, Woche davor oder danach, nie in die Vergangenheit und nie ab dem Wettkampftag
+function verschiebe(id, nr) {
+  const wo = P.wochen.find(w => w.e.some(x => x.id === id)), x = wo?.e.find(x => x.id === id); if (!x || !darfWandern(x)) return false;
+  const t = nr - wo.mo; if (nr < Math.max(HEUTE, P.startNr) || nr >= P.rennNr || t < -7 || t > 13) return false;
+  if (t === x.tag) delete Z.verschoben[id]; else Z.verschoben[id] = t;
+  planNeu(); speichere(); zeichnePlan(); einpassen(); return true;
+}
+/* Halten und ziehen in der Wochenansicht. Mit dem Finger erst kurz halten, damit Scrollen weiter geht */
+let zug = null, zugKlick = 0;
+{
+  const wo = $('#woche'), ende = () => { if (!zug) return; clearTimeout(zug.uhr); zug.bild?.remove(); zug.el.classList.remove('zieht'); document.querySelectorAll('.ziel').forEach(e => e.classList.remove('ziel')); zug = null; };
+  const los = () => { // aufheben
+    const r = zug.el.getBoundingClientRect(), k = r.width / zug.el.offsetWidth; zug.an = true; zug.dx = zug.x - r.left; zug.dy = zug.y - r.top; zug.k = k;
+    const c = zug.bild = zug.el.cloneNode(true); c.id = 'zug'; c.style.width = zug.el.offsetWidth + 'px'; c.style.height = zug.el.offsetHeight + 'px'; document.body.append(c); zug.el.classList.add('zieht'); zeig();
+  };
+  const zeig = () => {
+    zug.bild.style.transform = `translate(${zug.x - zug.dx}px,${zug.y - zug.dy - 6}px) scale(${zug.k * 1.04})`; document.querySelectorAll('.ziel').forEach(e => e.classList.remove('ziel'));
+    const e = document.elementFromPoint(zug.x, zug.y), tag = e?.closest('.tagsp'), pf = e?.closest('.pfeil'), alle = [...wo.querySelectorAll('.pfeil')]; zug.nr = tag ? +tag.dataset.nr : pf ? zug.von + (pf === alle[0] ? -7 : 7) : null; (tag || pf)?.classList.add('ziel');
+  };
+  wo.addEventListener('pointerdown', e => {
+    const el = e.target.closest('#tage .eh'); if (!el || e.button || zug) return; const x = P.wochen.flatMap(w => w.e).find(x => x.id === el.dataset.id); if (!x || !darfWandern(x)) return;
+    zug = { el, id: x.id, von: x.nr, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, zeiger: e.pointerId, maus: e.pointerType === 'mouse' }; if (!zug.maus) zug.uhr = setTimeout(() => zug && los(), 280);
+  });
+  addEventListener('pointermove', e => {
+    if (!zug || e.pointerId !== zug.zeiger) return; zug.x = e.clientX; zug.y = e.clientY; const weit = Math.hypot(zug.x - zug.x0, zug.y - zug.y0) > 8;
+    if (zug.an) zeig(); else if (weit) { if (zug.maus) los(); else ende(); }
+  });
+  addEventListener('pointerup', e => {
+    if (!zug || e.pointerId !== zug.zeiger) return; const { an, id, nr, von } = zug; ende(); if (!an) return; zugKlick = Date.now(); if (nr == null || nr === von) return;
+    if (verschiebe(id, nr)) { const x = P.wochen.flatMap(w => w.e).find(x => x.id === id); melde(`${TITEL[x.art + '-' + x.typ]} liegt jetzt am ${TAGLANG[vonNr(nr).w]}, ${kurz(nr)}.`, 4000); }
+    else melde(nr < Math.max(HEUTE, P.startNr) ? 'Dieser Tag liegt schon zurück oder vor deinem Planstart.' : 'Dorthin lässt sich die Einheit nicht legen. Möglich sind ihre eigene Woche und die Woche davor oder danach.');
+  });
+  addEventListener('pointercancel', ende); addEventListener('blur', ende);
+  wo.addEventListener('touchmove', e => { if (zug?.an) e.preventDefault(); }, { passive: false }); wo.addEventListener('contextmenu', e => { if (e.target.closest('.eh')) e.preventDefault(); });
+}
+
 function zeigeEinheit(id) {
   const wo = P.wochen.find(w => w.e.some(x => x.id === id)), x = wo?.e.find(x => x.id === id); if (!x) return;
-  const D = details(x, P, wo), rennen = x.art === 'rennen', kann = !wo.vergangen && !rennen && !x.pause;
-  const hartNeben = wo.e.some(y => y !== x && y.intensiv && x.intensiv && nachbar(vonNr(y.nr).w, vonNr(x.nr).w)) || (x.intensiv && wo.e.some(y => y !== x && y.intensiv && y.nr === x.nr));
+  const D = details(x, P, wo), rennen = x.art === 'rennen', kann = darfWandern(x), wochen = kann ? [-7, 0, 7].map(k => wo.mo + k).filter(m => m + 6 >= HEUTE && m < P.rennNr) : [];
+  const hartNeben = x.intensiv && P.wochen.flatMap(w => w.e).some(y => y !== x && y.intensiv && !y.fertig && Math.abs(y.nr - x.nr) < 2), jetztMo = montagVon(HEUTE);
   oeffne(`<div class="kopf"><div class="sym">${ico(x.art)}</div><div><h2>${TITEL[x.art + '-' + x.typ]}</h2><div class="leise">${SPORT[x.art]} · ${TAGLANG[vonNr(x.nr).w]}, ${kurz(x.nr)}${x.zeit != null && !rennen ? ', ' + ZEITEN[x.zeit] : ''}</div></div></div>
     ${rennen ? '' : `<div style="font-size:21px;margin-top:8px">${dauer(x.min)}${x.km ? ` <span class="leise">· etwa ${kmText(x)}</span>` : ''}${x.intensiv ? ' <span style="color:#ffa277">· intensiv</span>' : ''}</div>`}
     ${x.ist ? `<p style="color:#ffb28c">Erfasst: ${istText(x.ist)}</p>${bewerte(x.ist, x.typ) ? `<p>${urteilText(bewerte(x.ist, x.typ))}</p>` : ''}` : ''}
     <h3>Aufbau</h3><ol>${D.aufbau.map(a => `<li>${a}</li>`).join('')}</ol><h3>Zielbereich</h3><p>${D.ziel}</p><h3>Warum heute</h3><p>${D.warum}</p>
     ${D.hinweise.length ? `<h3>Hinweis</h3>${D.hinweise.map(h => `<p>${h}</p>`).join('')}` : ''}
-    ${kann ? `<h3>Tag in dieser Woche</h3><div class="wahl">${WT.map((t, i) => `<button data-tag="${i}" class="${vonNr(x.nr).w === i ? 'an' : ''}" ${wo.mo + i < HEUTE ? 'disabled' : ''}>${t}</button>`).join('')}</div>${hartNeben ? '<p style="color:var(--am);margin-top:6px">Damit liegen zwei intensive Einheiten zu dicht beieinander. Besser ist ein Tag Abstand.</p>' : ''}` : ''}
+    ${kann ? `<h3>Verschieben</h3>${wochen.map(m => `<p class="leise" style="margin-top:8px">${m === jetztMo ? 'Diese Woche' : m === jetztMo + 7 ? 'Nächste Woche' : woche(m)}</p><div class="wahl">${WT.map((t, i) => `<button data-nr="${m + i}" aria-label="auf ${t}, ${kurz(m + i)} verschieben" class="${x.nr === m + i ? 'an' : ''}" ${m + i < Math.max(HEUTE, P.startNr) || m + i >= P.rennNr ? 'disabled' : ''}>${t}<small>${vonNr(m + i).t}.</small></button>`).join('')}</div>`).join('')}${x.nr !== wo.mo + x.tag ? `<button class="neben" id="zurueck">Zurück auf den Vorschlag: ${WT[x.tag]}, ${kurz(wo.mo + x.tag)}</button>` : ''}<p class="leise" style="margin-top:8px">In der Wochenansicht kannst du Einheiten auch halten und auf einen anderen Tag ziehen.</p>${hartNeben ? '<p style="color:var(--am);margin-top:6px">Damit liegen zwei intensive Einheiten zu dicht beieinander. Besser ist ein Tag Abstand.</p>' : ''}` : ''}
     ${x.pause || rennen ? '' : `<button class="haupt" id="abhaken">${x.fertig ? 'Haken entfernen' : 'Als erledigt abhaken'}</button>${x.ist || x.nr > HEUTE ? '' : '<button class="neben" id="werte">Mit Dauer, Distanz und Puls eintragen</button>'}`}`, FARBE[x.art]);
   if ($('#werte')) $('#werte').onclick = () => zeigeEingabe(x);
   const neu = () => { planNeu(); speichere(); zeichnePlan(); einpassen(); };
   if ($('#abhaken')) $('#abhaken').onclick = () => { const an = !x.fertig; if (an === !!x.ist) delete Z.haken[id]; else Z.haken[id] = an; neu(); schliesse(); };
-  $('#blatt').querySelectorAll('[data-tag]').forEach(b => b.onclick = () => { const t = +b.dataset.tag; if (t === x.tag) delete Z.verschoben[id]; else Z.verschoben[id] = t; neu(); zeigeEinheit(id); });
+  $('#blatt').querySelectorAll('.wahl [data-nr]').forEach(b => b.onclick = () => { verschiebe(id, +b.dataset.nr); zeigeEinheit(id); });
+  if ($('#zurueck')) $('#zurueck').onclick = () => { verschiebe(id, wo.mo + x.tag); zeigeEinheit(id); };
 }
-$('#buehne').addEventListener('click', e => { const b = e.target.closest('.eh'); if (b) zeigeEinheit(b.dataset.id);
+$('#buehne').addEventListener('click', e => { const b = e.target.closest('.eh'); if (b && Date.now() - zugKlick > 350) zeigeEinheit(b.dataset.id);
   const w = e.target.closest('[data-w]'); if (w) { sichtWoche = +w.dataset.w; zeichnePlan(); einpassen(); $('#woche').scrollIntoView({ block: 'nearest', behavior: RUHIG ? 'auto' : 'smooth' }); } // Balken antippen: diese Woche zeigen
 });
 
@@ -175,8 +215,8 @@ function zeigeVorgaben(oben = 0) {
   const V = Z.vorgaben, an = k => Z.geaendert[k] ? '' : '<em>Annahme</em>', tag = (k, t) => `<div class="zeile"><span>${t}</span>${an(k)}</div><div class="wahl" data-k="${k}">${WT.map((x, i) => `<button data-v="${i}" class="${V[k] === i ? 'an' : ''}">${x}</button>`).join('')}</div>`;
   const stufe = (k, t, w) => `<div class="zeile"><span>${t}<br>${an(k)}</span><div class="stufe" data-s="${k}"><button data-d="-1" aria-label="weniger">−</button><b>${w}</b><button data-d="1" aria-label="mehr">+</button></div></div>`;
   const punkte = a => `<ol>${a.map(x => `<li>${x}</li>`).join('')}</ol>`;
-  const feste = [`Wechselzeiten zusammen ${ZIEL.wechsel[0]} bis ${ZIEL.wechsel[1]} Minuten.`, `Zeitlimits nach dem Stand von ${ZIEL.limitStand}.`, `„Locker“ heißt im Pulsvergleich: Ø-Puls bis 80 % deines höchsten Pulses.`, 'Unter 80 % erledigten Minuten geht der Umfang vom tatsächlichen Stand weiter.', 'Die Anteile der Sportarten wandern in den ersten 4 Wochen vom Startwert zum Richtwert 20, 48 und 32 %.'];
-  oeffne(`<h2 style="line-height:44px">Vorgaben</h2>${stufe('std', 'Höchstens Stunden pro Woche', V.std + ' h')}${stufe('tage', 'Trainingstage pro Woche', V.tage)}${tag('rad', 'Lange Radeinheit')}${tag('lauf', 'Langer Lauf')}${tag('ruhe', 'Ruhetag')}
+  const feste = [`Wechselzeiten zusammen ${ZIEL.wechsel[0]} bis ${ZIEL.wechsel[1]} Minuten.`, `Zeitlimits nach dem Stand von ${ZIEL.limitStand}.`, `„Locker“ heißt im Pulsvergleich: Ø-Puls bis 80 % deines höchsten Pulses.`, 'Unter 80 % erledigten Minuten geht der Umfang vom tatsächlichen Stand weiter.', 'Die Anteile der Sportarten wandern in den ersten 4 Wochen vom Startwert zum Richtwert: Schwimmen 16, Rad 45,5 und Laufen 38,5 %.'];
+  oeffne(`<h2 style="line-height:44px">Vorgaben</h2>${stufe('std', 'Höchstens Stunden pro Woche', V.std + ' h')}${stufe('tage', 'Trainingstage pro Woche', V.tage)}${stufe('lang', 'Langer Lauf beginnt bei', V.lang + ' km')}${P.w.langStart < V.lang ? `<p class="leise">Zurzeit ${komma(P.w.langStart)} km, weil dein längster Lauf vor dem Planstart nicht weiter war. Änderst du den Wert, gilt deiner.</p>` : ''}${tag('rad', 'Lange Radeinheit')}${tag('lauf', 'Langer Lauf')}${tag('ruhe', 'Ruhetag')}
     ${P.weg?.length ? `<p style="color:var(--am);margin-top:12px">Mit diesen Vorgaben ist kein Platz für ${P.weg.join(', ').replace(/, ([^,]*)$/, ' und $1')}.</p>` : ''}
     <h3>Neustart</h3><p class="leise">${!eigene ? 'Lade zuerst deine Daten, dann kannst du hier festlegen, ab wann das Dashboard neu zählt.' : Z.neu ? `Das Dashboard zählt ab ${kurz(Z.neu)} ${vonNr(Z.neu).j}. Frühere Läufe dienen nur zum Vergleich.` : 'Das Dashboard zählt alle Läufe. Mit einem Neustart beginnt es bei null, und frühere Läufe dienen nur noch zum Vergleich.'}</p>
     ${eigene ? `<div class="felder" style="margin-top:4px"><label style="grid-column:1/-1">Neu zählen ab<input id="f-neu" type="date" value="${isoTag(Z.neu || HEUTE + 1)}" max="${isoTag(HEUTE + 28)}"></label></div><button class="neben" id="b-neustart">${Z.neu ? 'Datum ändern' : 'Neu starten'}</button>${Z.neu ? '<button class="neben" id="b-alles">Wieder alle Läufe zählen</button>' : ''}<p class="leise" style="margin-top:8px">Liegt der Tag heute oder später, beginnt auch der Plan dort neu, und gesetzte Haken verschwinden.</p>` : ''}
@@ -185,7 +225,7 @@ function zeigeVorgaben(oben = 0) {
     <h3>Annahmen im Plan</h3>${punkte([...P.w.annahmen, ...feste])}${P.w.fehlt.length ? `<h3>Was gerade fehlt</h3>${punkte(P.w.fehlt)}` : ''}<p class="leise" style="margin-top:12px">Der Plan ersetzt keinen ärztlichen Rat.</p>`);
   const inn = $('#blatt .in'); inn.scrollTop = oben;
   const neu = k => { Z.geaendert[k] = true; planNeu(); speichere(); zeichnePlan(); einpassen(); zeigeVorgaben(inn.scrollTop); };
-  $('#blatt').querySelectorAll('[data-s] button').forEach(b => b.onclick = () => { const k = b.parentNode.dataset.s, v = klemm(V[k] + +b.dataset.d, 4, k === 'std' ? 20 : 6); V[k] = v; neu(k); });
+  $('#blatt').querySelectorAll('[data-s] button').forEach(b => b.onclick = () => { const k = b.parentNode.dataset.s, v = klemm(V[k] + +b.dataset.d, k === 'lang' ? 5 : 4, { std: 20, tage: 6, lang: 18 }[k]); V[k] = v; neu(k); });
   $('#blatt').querySelectorAll('[data-k] button').forEach(b => b.onclick = () => { const k = b.parentNode.dataset.k, v = +b.dataset.v, a = ['rad', 'lauf', 'ruhe'].find(x => x !== k && V[x] === v); if (a) { V[a] = V[k]; Z.geaendert[a] = true; } V[k] = v; neu(k); }); // belegter Tag: beide tauschen
   const start = n => { setzeNeustart(n); sichtWoche = null; rechneAlles(); zeichne(); speichere(); schliesse(); if (speicherOk) melde(n ? `Das Dashboard zählt jetzt ab ${kurz(n)}. Alles davor ist nur noch Vergleich.` : 'Das Dashboard zählt wieder alle Läufe.'); };
   if ($('#b-neustart')) $('#b-neustart').onclick = () => { const v = $('#f-neu').value, n = /^20\d\d-\d\d-\d\d$/.test(v) ? isoNr(v) : NaN; if (!(n <= HEUTE + 28)) { $('#f-neu').classList.add('falsch'); return melde('Bitte wähl ein Datum bis höchstens vier Wochen im Voraus.'); } start(n); };

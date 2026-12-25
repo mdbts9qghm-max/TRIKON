@@ -154,6 +154,11 @@ body.plan #ich{font-size:16px}
 .lauf-c{color:#F26A2E}.rad-c{color:#F5B93A}.schwimmen-c{color:#96AACD}.kraft-c{color:rgba(244,241,236,.72)}.rennen-c{color:#fff}
 .eh{position:relative;display:flex;align-items:center;gap:9px;width:100%;height:64px;flex:none;padding:0 10px;border-radius:18px;background:rgba(255,255,255,.075);text-align:left;font-size:16px;line-height:20px;overflow:hidden;color:var(--tx)}
 .eh::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:2px;background:var(--f)}
+#tage .eh{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.eh.zieht{opacity:.3}
+#zug{position:fixed;left:0;top:0;z-index:4;pointer-events:none;transform-origin:0 0;box-shadow:0 18px 40px rgba(0,0,0,.6);background:rgba(92,86,70,.97)}
+.tagsp.ziel .li{outline:2px solid var(--or);outline-offset:3px;border-radius:20px}
+.pfeil.ziel{background:var(--or)!important}
 .eh .ico{color:var(--f);width:24px;height:24px;flex:none}
 .eh b{display:block;font-weight:500;letter-spacing:-.2px;white-space:nowrap}
 .eh span span{color:var(--mu2);white-space:nowrap}
@@ -219,6 +224,7 @@ body.hoch.plan .tagsp .frei{flex:1;height:64px}
 #blatt li::before{content:"";position:absolute;left:2px;top:11px;width:6px;height:6px;border-radius:50%;background:var(--f,var(--or))}
 .wahl{display:flex;gap:7px;margin-top:5px}
 .wahl button{flex:1;height:60px;border-radius:16px;background:rgba(255,255,255,.09);font-size:16px}
+.wahl button small{display:block;font-size:16px;opacity:.75;line-height:18px}
 .wahl button.an{background:#fff;color:#1b1510;font-weight:500}
 .wahl button:disabled{opacity:.3}
 .haupt{height:60px;width:100%;border-radius:20px;background:linear-gradient(150deg,#ff8a4c,#d9531c);color:#fff;font-size:18px;font-weight:600;margin-top:16px}
@@ -465,10 +471,10 @@ function pruefeZustand(x) {
   if (Array.isArray(x.akt)) n.akt = x.akt.filter(a => a && /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(a.d) && ['lauf', 'rad', 'schwimmen', 'kraft', 'andere'].includes(a.art) && [a.km, a.s, a.hr, a.mx, a.p].every(zahlOk))
     .map(a => ({ d: a.d, art: a.art, km: a.km ?? null, s: a.s ?? null, hr: a.hr ?? null, mx: a.mx ?? null, ...(a.p ? { p: a.p } : {}), ...(['w', 'h'].includes(a.q) ? { q: a.q } : {}) }));
   const V = obj(x.vorgaben), G = obj(x.geaendert);
-  if (Number.isInteger(V.std) && V.std >= 4 && V.std <= 20) n.vorgaben.std = V.std; if ([4, 5, 6].includes(V.tage)) n.vorgaben.tage = V.tage;
+  if (Number.isInteger(V.std) && V.std >= 4 && V.std <= 20) n.vorgaben.std = V.std; if ([4, 5, 6].includes(V.tage)) n.vorgaben.tage = V.tage; if (Number.isInteger(V.lang) && V.lang >= 5 && V.lang <= 18) n.vorgaben.lang = V.lang;
   if (['rad', 'lauf', 'ruhe'].every(k => istTag(V[k])) && new Set([V.rad, V.lauf, V.ruhe]).size === 3) for (const k of ['rad', 'lauf', 'ruhe']) n.vorgaben[k] = V[k];
   for (const k in VORGABEN) if (G[k] === true) n.geaendert[k] = true;
-  const id = /^\d+-[a-z0-9]+$/; for (const [k, v] of Object.entries(obj(x.haken))) if (id.test(k) && typeof v === 'boolean') n.haken[k] = v; for (const [k, v] of Object.entries(obj(x.verschoben))) if (id.test(k) && istTag(v)) n.verschoben[k] = v;
+  const id = /^\d+-[a-z0-9]+$/; for (const [k, v] of Object.entries(obj(x.haken))) if (id.test(k) && typeof v === 'boolean') n.haken[k] = v; for (const [k, v] of Object.entries(obj(x.verschoben))) if (id.test(k) && Number.isInteger(v) && v >= -7 && v <= 13) n.verschoben[k] = v;
   if (x.krank && Number.isInteger(x.krank.von) && (x.krank.bis == null || Number.isInteger(x.krank.bis))) n.krank = { von: x.krank.von, bis: x.krank.bis ?? null };
   if (Number.isInteger(x.start)) n.start = x.start; if (Number.isInteger(x.neu)) n.neu = x.neu;
   if (Array.isArray(x.wochen)) n.wochen = x.wochen.filter(w => w && Number.isInteger(w.mo) && w.phase in PHASEN && Number.isFinite(w.soll) && Array.isArray(w.e)).map(w => ({ mo: w.mo, phase: w.phase, erholung: !!w.erholung, auftakt: !!w.auftakt, einstieg: !!w.einstieg, soll: w.soll, sig: String(w.sig), erfuellt: Number.isFinite(w.erfuellt) ? w.erfuellt : null, fest: !!w.fest, halten: !!w.halten,
