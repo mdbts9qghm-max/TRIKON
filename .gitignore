@@ -1,0 +1,7 @@
+# Persönliche Trainings- und Gesundheitsdaten gehören nicht ins Repo
+*.csv
+*.zip
+*.gpx
+*.fit
+*.png
+/Trainings-Dashboard.html
