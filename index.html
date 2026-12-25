@@ -1,0 +1,1386 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0806">
+<title>Training OS</title>
+<style>
+:root{--or:#F26A2E;--am:#F5B93A;--tx:#F4F1EC;--mu:rgba(236,230,220,.56);--li:rgba(236,230,220,.14)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;height:100dvh;overflow:hidden;touch-action:manipulation;-webkit-text-size-adjust:100%;background:#0a0806;color:var(--tx);
+  font-family:-apple-system,"SF Pro Display","SF Pro Text",system-ui,sans-serif;font-weight:400;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+canvas,svg{display:block}
+#buehne{position:absolute;left:0;top:0;width:1440px;height:1080px;transform-origin:0 0}
+#buehne>*{position:absolute}
+
+/* Hintergrund, läuft über die Bühne hinaus bis an den Fensterrand */
+.bg{inset:-1100px -1600px;pointer-events:none}
+#licht{background:
+  radial-gradient(760px 430px at 50% 1290px,rgba(230,140,60,.20),transparent 72%),
+  radial-gradient(1000px 620px at 50% 1680px,rgba(122,70,32,.34),transparent 72%),
+  radial-gradient(620px 520px at calc(50% + 480px) 1960px,rgba(150,82,34,.30),transparent 72%),#0a0806}
+#foto{left:0;top:0;width:1440px;height:1080px;pointer-events:none;background:center 22%/cover no-repeat;filter:brightness(.82);opacity:0;transition:opacity .8s;
+  -webkit-mask-image:radial-gradient(ellipse 58% 62% at 50% 38%,#000 30%,transparent 100%);mask-image:radial-gradient(ellipse 58% 62% at 50% 38%,#000 30%,transparent 100%)}
+#foto.da{opacity:1}
+#vignette{background:radial-gradient(ellipse 1080px 860px at 50% 50%,transparent 45%,rgba(3,2,1,.7) 100%)}
+#korn{opacity:.07;mix-blend-mode:overlay;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* Glas */
+.glas{background:linear-gradient(160deg,rgba(96,94,76,.50),rgba(50,50,39,.56));
+  -webkit-backdrop-filter:blur(26px) saturate(1.15);backdrop-filter:blur(26px) saturate(1.15);box-shadow:0 18px 40px rgba(0,0,0,.35)}
+.glas::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.30),rgba(255,255,255,.03));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.karte{border-radius:28px}
+.karte>*{position:absolute}
+.sym{left:16px;top:16px;width:47px;height:47px;border-radius:13px;background:rgba(255,255,255,.10);display:grid;place-items:center}
+.ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.titel{left:76px;top:16px;line-height:47px;font-size:20px;font-weight:500;letter-spacing:-.2px;white-space:nowrap}
+.zeit{right:20px;top:16px;line-height:47px;font-size:12.5px;color:var(--mu);white-space:nowrap}
+.zahl{font-size:31px;font-weight:500;letter-spacing:-.8px;line-height:34px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.zahl small{font-size:15px;font-weight:400;letter-spacing:0;color:var(--mu);margin-left:5px}
+.kl{font-size:12.5px;line-height:16px;color:var(--mu);white-space:nowrap}
+.r{text-align:right}.m{text-align:center}
+.fehlt{left:24px;right:24px;top:84px;font-size:15px;line-height:22px;color:var(--mu)}
+.pkt{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px}
+
+/* Rahmen */
+#signet{left:25px;top:24px;width:52px;height:52px;border-radius:50%;background:linear-gradient(150deg,#ff8a4c,#d9531c);box-shadow:0 8px 26px rgba(242,106,46,.45);
+  display:grid;place-items:center;font-size:27px;font-weight:600;color:#fff;padding-bottom:3px}
+#marke{left:90px;top:29px;font-size:18px;font-weight:600;line-height:23px;letter-spacing:-.2px}
+#marke span{display:block;font-size:13px;font-weight:400;color:var(--mu);line-height:18px}
+.rund{width:52px;height:52px;border-radius:50%;display:grid;place-items:center}
+.nav{left:25px;top:calc(104px + var(--i)*60px)}
+.nav.an{background:#fff;color:#1b1510;-webkit-backdrop-filter:none;backdrop-filter:none}
+#gruss{left:370px;width:700px;top:24px;text-align:center;font-size:26px;font-weight:500;line-height:32px;letter-spacing:-.3px}
+#frage{left:370px;width:700px;top:58px;text-align:center;font-size:40px;font-weight:300;line-height:50px;letter-spacing:-.8px}
+#frage i{display:inline-block;width:2px;height:36px;background:var(--or);margin-left:6px;vertical-align:-5px;animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+#ich{right:25px;top:28px;height:44px;display:flex;align-items:center;gap:12px;font-size:15px;font-weight:500}
+#ich .rund{position:relative;width:44px;height:44px}
+#avatar{background:linear-gradient(150deg,#8a6a48,#4b3524);font-size:18px;font-weight:600}
+#leiste{right:25px;top:449px;height:34px;display:flex;gap:8px}
+.pille{position:relative;height:34px;border-radius:17px;padding:0 14px;display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:500;white-space:nowrap}
+.pille .ico{width:15px;height:15px}
+#fotoleiste{right:25px;top:488px;display:flex;gap:8px}
+#fotoleiste .pille{height:31px}
+#hinweis{right:25px;top:420px;font-size:12.5px;color:var(--tx)}
+#beispiel{left:206px;top:34px;height:32px;line-height:32px;padding:0 15px;border-radius:16px;background:var(--am);color:#241703;font-size:14px;font-weight:600}
+[hidden]{display:none!important}
+
+/* Galaxie */
+#galaxie{left:100px;top:70px;width:1336px;height:400px;mix-blend-mode:screen;
+  -webkit-mask-image:linear-gradient(180deg,transparent,#000 9%,#000 84%,transparent);mask-image:linear-gradient(180deg,transparent,#000 9%,#000 84%,transparent)}
+#tip{left:0;top:0;padding:10px 15px;border-radius:16px;font-size:13px;line-height:18px;white-space:nowrap;pointer-events:none;will-change:transform}
+#tip b{font-weight:600;font-size:14px}
+#tip em{font-style:normal;color:#ffa277}
+#etikett{left:100px;top:383px;width:318px;height:116px;border-radius:24px}
+#etikett>*{position:absolute}
+
+/* Aktivität */
+.tag{position:absolute;top:0;font-size:11.5px;color:var(--mu);text-align:center}
+.lauf{position:absolute;height:9px;border-radius:5px;background:linear-gradient(90deg,#ff9a5e,var(--or))}
+
+.linie{background:var(--li)}
+
+/* Geist */
+#geist{background:linear-gradient(165deg,rgba(255,236,206,.20),rgba(226,150,88,.13) 55%,rgba(242,106,46,.22));
+  -webkit-backdrop-filter:blur(22px) brightness(1.9) saturate(1.3);backdrop-filter:blur(22px) brightness(1.9) saturate(1.3);
+  box-shadow:0 18px 40px rgba(0,0,0,.35),inset 0 0 70px rgba(255,170,96,.14)}
+#reihe{left:20px;top:82px;width:300px;display:flex;justify-content:space-between}
+#reihe span{position:relative;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.12);display:grid;place-items:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.28)}
+#reihe .ico{width:17px;height:17px}
+.strich{transform-box:fill-box;transform-origin:center}
+
+/* Einfahren */
+.ein{animation:ein .8s cubic-bezier(.16,.8,.3,1) backwards;animation-delay:calc(var(--n,0)*70ms)}
+@keyframes ein{from{opacity:0;transform:translateY(18px)}}
+
+/* Zwei Ansichten, 0,4 s Überblendung. Deckkraft liegt auf den Karten selbst, damit das Glas dabei erhalten bleibt */
+.d,.p{transition:opacity .4s,visibility 0s}
+body:not(.plan) .p,body.plan .d{opacity:0!important;visibility:hidden;transition:opacity .4s,visibility 0s .4s}
+#rolle{position:fixed;inset:0;height:100dvh;overflow:hidden}
+#mass{position:fixed;left:0;top:0;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.tipp{position:relative}
+.tipp::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,60px);height:max(100%,60px);transform:translate(-50%,-50%)}
+button.nav::after{content:"";position:absolute;inset:-4px}
+#leiste{pointer-events:none}
+
+/* Plan-Ansicht: kein Text unter 16 px */
+.karte.p>*{position:static}
+.karte.p{padding:16px 20px;font-size:16px;line-height:22px}
+body.plan #marke span{font-size:16px;line-height:20px}
+body.plan #ich{font-size:16px}
+.pk{display:flex;align-items:center;gap:13px;height:47px;margin-left:-4px}
+.pk .sym{flex:none}
+.pk h2{font-size:20px;font-weight:500;letter-spacing:-.2px;white-space:nowrap}
+.pk .re{margin-left:auto;color:var(--mu2);white-space:nowrap}
+:root{--mu2:rgba(236,230,220,.72)}
+.p .leise,#ebene .leise{color:var(--mu2)}
+#ziel{left:100px;top:150px;width:420px;height:240px}
+#heute{left:540px;top:150px;width:420px;height:240px}
+#prognose{left:980px;top:150px;width:435px;height:240px}
+#woche{left:100px;top:410px;width:1315px;height:330px}
+#weg{left:100px;top:760px;width:860px;height:295px}
+#darum{left:980px;top:760px;width:435px;height:295px}
+#werkzeug{right:25px;top:86px;display:flex;gap:12px}
+#werkzeug .pille,.gross{height:44px;border-radius:22px;padding:0 18px;font-size:16px}
+#werkzeug .pille .ico{width:18px;height:18px}
+#ziel .cd{display:flex;align-items:baseline;gap:10px;color:#ff8145;margin-top:9px}
+#ziel .cd b{font-size:56px;line-height:60px;font-weight:500;letter-spacing:-2px;font-variant-numeric:tabular-nums}
+#ziel .cd span{font-size:20px}
+#ziel .cd em{margin-left:auto;font-style:normal;color:var(--tx)}
+#ziel .di{display:flex;justify-content:space-between;margin-top:9px}
+.di span{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.di .ico{width:20px;height:20px}
+.amp{display:flex;align-items:center;gap:10px;margin:7px 0 8px;white-space:nowrap}
+.amp i{width:14px;height:14px;border-radius:50%;flex:none}
+.lauf-c{color:#F26A2E}.rad-c{color:#F5B93A}.schwimmen-c{color:#96AACD}.kraft-c{color:rgba(244,241,236,.72)}.rennen-c{color:#fff}
+.eh{position:relative;display:flex;align-items:center;gap:9px;width:100%;height:64px;flex:none;padding:0 10px;border-radius:18px;background:rgba(255,255,255,.075);text-align:left;font-size:16px;line-height:20px;overflow:hidden;color:var(--tx)}
+.eh::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:2px;background:var(--f)}
+.eh .ico{color:var(--f);width:24px;height:24px;flex:none}
+.eh b{display:block;font-weight:500;letter-spacing:-.2px;white-space:nowrap}
+.eh span span{color:var(--mu2);white-space:nowrap}
+.eh .ok{position:absolute;right:7px;top:7px;width:18px;height:18px;border-radius:50%;background:#fff;color:#1b1510;display:grid;place-items:center}
+.eh .ok .ico{width:12px;height:12px;stroke-width:3;color:#1b1510}
+.eh.fertig{background:rgba(255,255,255,.16)}
+.eh.weg{opacity:.5}
+.eh.hart b::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--or);margin-left:6px;vertical-align:2px}
+#heute .eh{width:auto;flex:1;min-width:0}
+#heute .reihe{display:flex;gap:8px;height:64px;align-items:stretch}
+#heute .nix{display:flex;align-items:center;height:64px}
+#krank{display:flex;align-items:center;justify-content:center;width:100%;height:40px;margin-top:9px;border-radius:20px;background:rgba(255,255,255,.09);font-size:16px}
+#prognose .z{display:flex;align-items:center;gap:10px;height:29px;white-space:nowrap}
+#prognose .z .ico{width:20px;height:20px}
+#prognose .z b{margin-left:auto;font-weight:500;font-variant-numeric:tabular-nums}
+#woche .pfeil{width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.1);display:grid;place-items:center;flex:none}
+#woche .pfeil:disabled{opacity:.3}
+#woche .stunden{margin-left:auto;text-align:right;white-space:nowrap}
+#tage{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:8px}
+.tagsp{border-radius:16px;padding:0 0 4px}
+.tagsp h3{font-size:16px;font-weight:500;text-align:center;line-height:28px;color:var(--mu2)}
+.tagsp.jetzt h3{color:#ff8145}
+.tagsp .li{display:flex;flex-direction:column;gap:6px;height:204px;overflow-y:auto;scrollbar-width:none}
+.tagsp .li .eh{flex:1 1 64px;min-height:64px;max-height:99px}
+.tagsp .frei{height:99px;display:grid;place-items:center;color:var(--mu2);border-radius:18px;border:1px dashed rgba(255,255,255,.13)}
+#darum .g{margin-top:7px}
+#darum .g b{display:block;font-weight:600;color:#ffb28c}
+#darum .g{line-height:20px}
+
+/* Hochformat: Plan-Karten untereinander und scrollbar */
+body.plan.hoch #rolle{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+body.plan.hoch #buehne{width:834px;height:auto;padding:266px 25px 40px;overflow:hidden}
+body.plan.hoch #buehne>.karte.p{position:relative;left:0;top:0;width:784px;height:auto;margin-bottom:20px;min-height:0}
+body.hoch.plan .bg{inset:0}
+body.hoch.plan #licht{background:radial-gradient(620px 430px at 50% 190px,rgba(230,140,60,.20),transparent 72%),radial-gradient(800px 700px at 50% 900px,rgba(122,70,32,.30),transparent 72%),#0a0806}
+body.hoch.plan #vignette{background:linear-gradient(90deg,rgba(3,2,1,.45),transparent 18%,transparent 82%,rgba(3,2,1,.45))}
+body.hoch.plan #foto{width:834px;height:900px}
+body.hoch.plan #gruss{left:67px;top:92px}body.hoch.plan #frage{left:67px;top:126px}
+body.hoch.plan #woche .pk{height:auto;flex-wrap:wrap}
+body.hoch.plan #woche .pfeil{order:1}
+body.hoch.plan #woche .stunden{order:2;margin-left:0}
+body.hoch.plan #woche .zus{order:2;flex:1 0 45%;margin-left:4px}
+body.hoch.plan #woche .stunden+.pfeil{margin-left:auto}
+body.hoch.plan .nav{left:calc(25px + var(--i)*60px);top:188px}
+body.hoch.plan #werkzeug{top:192px}
+body.hoch.plan #tage{display:block}
+body.hoch.plan .tagsp{display:flex;align-items:center;gap:8px;padding:0;margin-bottom:6px}
+body.hoch.plan .tagsp h3{width:76px;text-align:left}
+body.hoch.plan .tagsp .li{flex:1;flex-direction:row;height:auto;flex-wrap:wrap;overflow:visible}
+body.hoch.plan .tagsp .li .eh{flex:1 1 200px}
+body.hoch.plan .tagsp .frei{flex:1;height:64px}
+
+/* Glas-Karte über der Bühne */
+#ebene{position:fixed;inset:0;height:100dvh;z-index:5;background:rgba(5,4,3,.55);overflow:hidden}
+#blatt{position:absolute;left:50%;top:50%;width:660px;border-radius:28px;padding:22px 26px 26px;font-size:17px;line-height:24px;background:linear-gradient(160deg,rgba(82,78,63,.90),rgba(42,40,31,.94))}
+#blatt .in{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;margin:0 -10px;padding:0 10px}
+#blatt .sym{position:static;color:var(--f)}
+#blatt h2{font-size:23px;font-weight:500;letter-spacing:-.3px;line-height:28px}
+#blatt h3{font-size:16px;font-weight:600;color:#ffb28c;margin:14px 0 3px}
+#blatt .kopf{display:flex;align-items:center;gap:14px;margin-bottom:6px;padding-right:62px}
+#zu{position:absolute;right:16px;top:14px;width:60px;height:60px;display:grid;place-items:center;border-radius:50%;z-index:1}
+#blatt ol{list-style:none}#blatt li{padding:2px 0 2px 18px;position:relative}
+#blatt li::before{content:"";position:absolute;left:2px;top:11px;width:6px;height:6px;border-radius:50%;background:var(--f,var(--or))}
+.wahl{display:flex;gap:7px;margin-top:5px}
+.wahl button{flex:1;height:60px;border-radius:16px;background:rgba(255,255,255,.09);font-size:16px}
+.wahl button.an{background:#fff;color:#1b1510;font-weight:500}
+.wahl button:disabled{opacity:.3}
+.haupt{height:60px;width:100%;border-radius:20px;background:linear-gradient(150deg,#ff8a4c,#d9531c);color:#fff;font-size:18px;font-weight:600;margin-top:16px}
+.zwei{display:flex;gap:10px;margin-top:10px}
+.zwei button{flex:1;height:60px;border-radius:20px;background:rgba(255,255,255,.12);font-size:17px}
+.zeile{display:flex;align-items:center;justify-content:space-between;margin-top:14px}
+.zeile em{font-style:normal;color:var(--am);font-size:16px}
+.stufe{display:flex;align-items:center;gap:6px}
+.stufe button{width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.1);display:grid;place-items:center;font-size:26px}
+.stufe b{min-width:92px;text-align:center;font-size:21px;font-weight:500}
+#meldung{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;max-width:min(90vw,640px);padding:13px 20px;border-radius:20px;font-size:16px;line-height:22px;background:rgba(48,44,34,.96);box-shadow:0 12px 40px rgba(0,0,0,.5)}
+button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.ein,#frage i{animation:none}#foto,.d,.p{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="mass"></div>
+<div id="rolle"><div id="buehne">
+  <div class="bg" id="licht"></div>
+  <div id="foto"></div>
+  <div class="bg" id="vignette"></div>
+  <div class="bg" id="korn"></div>
+
+  <canvas id="galaxie" class="d" role="img" aria-label="Run Galaxy: jeder Lauf als Stern nach Tempo, Puls und Datum"></canvas>
+
+  <div id="signet" class="ein" aria-hidden="true">f</div>
+  <div id="marke" class="ein">Training OS<span id="ansichtname">Dashboard</span></div>
+  <div id="beispiel" class="ein" hidden>Beispieldaten</div>
+  <h1 id="gruss" class="ein" style="--n:1"></h1>
+  <div id="frage" class="ein" style="--n:2">Wie läuft es heute?<i></i></div>
+  <div id="ich" class="ein" style="--n:2"></div>
+  <div id="etikett" class="glas ein d" style="--n:4"></div>
+  <div id="tip" class="glas d" hidden></div>
+  <div id="leiste" class="ein d" style="--n:4" aria-hidden="true"></div>
+  <div id="hinweis" class="d" role="status"></div>
+  <div id="fotoleiste" class="ein d" style="--n:5">
+    <button id="fotoweg" class="pille glas tipp" hidden>Foto entfernen</button>
+    <button id="fotowahl" class="pille glas tipp"></button>
+    <input id="datei" type="file" accept="image/*" hidden>
+  </div>
+
+  <section id="aktiv"  class="karte glas ein d" style="left:25px;top:525px;width:341px;height:243px;--n:5"></section>
+  <section id="dna"    class="karte glas ein d" style="left:375px;top:525px;width:341px;height:243px;--n:6"></section>
+  <section id="puls"   class="karte glas ein d" style="left:725px;top:525px;width:341px;height:243px;--n:7"></section>
+  <section id="geist"  class="karte glas ein d" style="left:1075px;top:525px;width:340px;height:530px;--n:8"></section>
+  <section id="welle"  class="karte glas ein d" style="left:25px;top:777px;width:516px;height:278px;--n:8"></section>
+  <section id="form"   class="karte glas ein d" style="left:550px;top:777px;width:516px;height:278px;--n:9"></section>
+
+  <div id="werkzeug" class="p">
+    <button id="vorgaben" class="pille glas tipp"></button>
+    <button id="laden" class="pille glas tipp"></button>
+  </div>
+  <section id="ziel" class="karte glas p"></section>
+  <section id="heute" class="karte glas p"></section>
+  <section id="prognose" class="karte glas p"></section>
+  <section id="woche" class="karte glas p"></section>
+  <section id="weg" class="karte glas p"></section>
+  <section id="darum" class="karte glas p"></section>
+</div></div>
+<div id="ebene" hidden><div id="blatt" class="glas" role="dialog" aria-modal="true" tabindex="-1"></div></div>
+<div id="meldung" role="status" hidden></div>
+<input id="export" type="file" accept=".csv,.zip,text/csv,application/zip" multiple hidden>
+<input id="sicherung" type="file" accept=".json,application/json" hidden>
+
+<script>
+'use strict';
+const DATEN = /*DATEN*/null/*ENDE*/;
+
+/* ---------- Hilfen ---------- */
+const $ = s => document.querySelector(s);
+const TAGMS = 864e5;
+const RUHIG = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const WT = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+const MO = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+const summe = (a, f = x => x) => a.reduce((s, x) => s + f(x), 0);
+const mittel = (a, f) => a.length ? summe(a, f) / a.length : null;
+const klemm = (x, a, b) => Math.max(a, Math.min(b, x));
+// Tage als fortlaufende Nummern, unabhängig von der Sommerzeit
+const tagnr = (j, m, t) => Math.round(Date.UTC(j, m, t) / TAGMS);
+const vonNr = n => { const d = new Date(n * TAGMS); return { j: d.getUTCFullYear(), m: d.getUTCMonth(), t: d.getUTCDate(), w: (d.getUTCDay() + 6) % 7 }; };
+const vorMonaten = (n, k) => { const d = vonNr(n); const letzter = new Date(Date.UTC(d.j, d.m - k + 1, 0)).getUTCDate(); return tagnr(d.j, d.m - k, Math.min(d.t, letzter)); };
+const komma = (x, n = 1) => { const [g, d] = Math.abs(x).toFixed(n).split('.'); return g.replace(/\B(?=(\d{3})+$)/g, '.') + (d ? ',' + d : ''); };
+const vz = (x, f) => (f(Math.abs(x)).replace(/[0:,]/g, '') === '' ? '±' : x < 0 ? '−' : '+') + f(Math.abs(x));
+const mmss = s => { s = Math.round(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const kurz = n => { const d = vonNr(n); return d.t + '. ' + MO[d.m]; };
+const woche = n => { const a = vonNr(n), b = vonNr(n + 6); return a.t + '.' + (a.m === b.m ? '' : ' ' + MO[a.m]) + ' bis ' + b.t + '. ' + MO[b.m]; };
+function zufall(seed) { return () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const normal = r => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r());
+
+/* ---------- Beispieldaten: 312 Läufe, fester Seed ---------- */
+function beispiel(heute) {
+  const r = zufall(312), start = vorMonaten(heute, 12) + 1, n = heute - start + 1, akt = [];
+  for (let i = 0; i < 312; i++) {
+    const nr = start + Math.floor((i + r()) / 312 * n), d = vonNr(nr), fort = i / 312;
+    const lang = d.w === 6, km = lang ? 12 + 7 * r() : 4 + 7 * r() * r() + 2 * r();
+    const schnell = !lang && r() < .2, p = Math.round((schnell ? 292 : lang ? 352 : 338) - 14 * fort + 13 * normal(r));
+    const hr = Math.round(146 + (345 - p) * .30 + 3.5 * normal(r) + (r() < .09 ? 13 : 0));
+    const h = [7, 8, 12, 17, 18, 19][Math.floor(r() * 6)];
+    akt.push({ d: `${d.j}-${String(d.m + 1).padStart(2, '0')}-${String(d.t).padStart(2, '0')}T${String(h).padStart(2, '0')}:15`, art: 'lauf', km: +km.toFixed(2), s: Math.round(km * p), hr, mx: hr + 17, p });
+  }
+  const wann = (n, anz, i) => { const d = vonNr(start + Math.floor((i + r()) / anz * n)); return `${d.j}-${String(d.m + 1).padStart(2, '0')}-${String(d.t).padStart(2, '0')}T`; };
+  for (let i = 0; i < 80; i++) { const v = 25 + 2 * normal(r), min = 50 + 90 * r() * r() + 20 * r(); akt.push({ d: wann(n, 80, i) + '17:30', art: 'rad', km: +(v * min / 60).toFixed(2), s: Math.round(min * 60), hr: Math.round(136 + 6 * normal(r)), mx: 165 }); }
+  for (let i = 0; i < 60; i++) { const km = Math.round((1.2 + 1.3 * r()) * 20) / 20; akt.push({ d: wann(n, 60, i) + '07:00', art: 'schwimmen', km, s: Math.round(km * 10 * (132 + 6 * normal(r))), hr: Math.round(128 + 5 * normal(r)), mx: 150 }); }
+  return { name: null, akt: akt.sort((a, b) => a.d < b.d ? -1 : 1) };
+}
+
+/* ---------- Teil 2: Rechnen ---------- */
+function formkurve(E, heute) {
+  const proTag = new Map(); let von = heute; E.forEach(l => { proTag.set(l.nr, (proTag.get(l.nr) || 0) + l.last); von = Math.min(von, l.nr); });
+  let f = 0, e = 0; const reihe = [];
+  for (let n = von; n <= heute; n++) {
+    const x = proTag.get(n) || 0; f += (x - f) / 42; e += (x - e) / 7;
+    reihe.push({ n, f, e });
+  }
+  return reihe;
+}
+const skala100 = form => Math.round(klemm((form + 30) / 40 * 100, 0, 100));
+function rechne(akt, heute) {
+  const L = akt.filter(a => a.art === 'lauf' && a.s > 0).map(a => {
+    const nr = tagnr(+a.d.slice(0, 4), +a.d.slice(5, 7) - 1, +a.d.slice(8, 10)), min = a.s / 60;
+    return { ...a, nr, std: +a.d.slice(11, 13) + +a.d.slice(14, 16) / 60, tempo: a.p ? a.p / 60 : null, last: a.hr ? min * a.hr / 150 : min };
+  }).filter(l => l.nr <= heute).sort((a, b) => a.d < b.d ? -1 : 1);
+  const R = { heute, L };
+  if (!L.length) return R;
+  const vor12 = vorMonaten(heute, 12), J = R.jahr = L.filter(l => l.nr > vor12);
+
+  // 2.1 Run Galaxy: Regression Puls gegen Tempo, Ausreißer über 1 Standardabweichung
+  const G = J.filter(l => l.hr && l.tempo);
+  if (G.length >= 3) {
+    const mx = mittel(G, l => l.tempo), my = mittel(G, l => l.hr), sxx = summe(G, l => (l.tempo - mx) ** 2);
+    const b = sxx ? summe(G, l => (l.tempo - mx) * (l.hr - my)) / sxx : 0, a = my - b * mx;
+    G.forEach(l => l.rest = l.hr - (a + b * l.tempo));
+    const sd = Math.sqrt(summe(G, l => l.rest ** 2) / G.length);
+    G.forEach(l => l.aus = l.rest > sd);
+    const neu = G.filter(l => l.nr > heute - 30);
+    R.galaxie = { G, a, b, sd, aus: G.filter(l => l.aus).length, held: neu.length ? neu.reduce((x, l) => l.rest > x.rest ? l : x) : null };
+  }
+
+  // 2.2 Ghost Mode: Mittel der drei schnellsten Läufe ab 3 km, per Riegel auf 10 km
+  const zehn = bis => {
+    const w = L.filter(l => l.nr > bis - 56 && l.nr <= bis && l.km >= 3 && l.tempo).sort((x, y) => x.tempo - y.tempo).slice(0, 3);
+    return w.length < 3 ? null : { s: mittel(w, l => l.s * (10 / l.km) ** 1.06), w };
+  };
+  const jetzt = zehn(heute), frueher = zehn(vor12);
+  R.zehn = jetzt;
+  if (L[0].nr > vorMonaten(heute, 13)) R.geist = { warum: 'Deine Daten reichen noch keine 13 Monate zurück, darum gibt es noch keinen Geist zum Vergleichen.' };
+  else if (!jetzt || !frueher) R.geist = { warum: 'In den ' + (jetzt ? 'acht Wochen vor einem Jahr' : 'letzten acht Wochen') + ' gibt es keine drei Läufe ab 3 km, darum fällt der Vergleich weg.' };
+  else R.geist = { jetzt, frueher, vorsprung: Math.round(frueher.s) - Math.round(jetzt.s) };
+
+  // 2.3 Performance DNA: tägliche Glättung über 42 und 7 Tage ab dem ersten Lauf
+  const reihe = formkurve(L, heute);
+  const letzte = reihe.at(-1), vor4 = reihe.find(x => x.n === heute - 28);
+  R.dna = { reihe: reihe.filter(x => x.n > heute - 84), form: letzte.f - letzte.e, delta: vor4 ? letzte.f - vor4.f : null, voll: L[0].nr <= heute - 84 };
+
+  // 2.4 Soundwave
+  const nStark = Math.round(J.length * .07), stark = new Set([...J].sort((x, y) => y.last - x.last).slice(0, nStark));
+  R.welle = { stark, km: summe(J, l => l.km || 0), n: J.length, max: Math.max(0, ...J.map(l => l.km || 0)), vor12 };
+
+  // 2.5 Aktivität: diese Woche, sonst die letzte Woche mit einem Lauf
+  const montag = n => n - vonNr(n).w, mDiese = montag(heute), mLetzte = montag(L.at(-1).nr);
+  const mo = mLetzte === mDiese ? mDiese : mLetzte;
+  const W = L.filter(l => l.nr >= mo && l.nr < mo + 7);
+  R.aktiv = { mo, diese: mo === mDiese, W, km: summe(W, l => l.km || 0) };
+
+  // 2.6 Puls: locker = Ø-Puls bis 80 % des höchsten gemessenen Pulses (Annahme)
+  const mitPuls = L.filter(l => l.hr);
+  if (mitPuls.length) {
+    const max = Math.max(...mitPuls.map(l => l.mx || l.hr)), grenze = Math.floor(max * .8);
+    const lo = mitPuls.filter(l => l.hr <= grenze), Z = lo.filter(l => l.nr > heute - 84);
+    if (Z.length) {
+      const m = montag(Z.at(-1).nr), wo = Z.filter(l => l.nr >= m), davor = lo.filter(l => l.nr >= m - 28 && l.nr < m);
+      R.puls = { grenze, max, m, schnitt: mittel(wo, l => l.hr), davor: mittel(davor, l => l.hr),
+        tage: WT.map((_, i) => { const h = Z.filter(l => vonNr(l.nr).w === i).map(l => l.hr); return h.length ? { min: Math.min(...h), max: Math.max(...h), n: h.length } : null; }) };
+    } else R.puls = { warum: `In den letzten 12 Wochen gibt es keinen lockeren Lauf (Ø-Puls bis ${grenze} bpm).` };
+  } else R.puls = { warum: 'In deinen Daten steht kein Puls, darum fällt diese Karte weg.' };
+
+  // 2.7 Form-Welle
+  const Q = L.filter(l => l.nr > heute - 84);
+  const skala = skala100(R.dna.form);
+  R.form = { skala, wort: skala < 25 ? 'erschöpft' : skala < 50 ? 'belastet' : skala < 75 ? 'bereit' : 'ausgeruht', km: summe(Q, l => l.km || 0) / 12, n: Q.length / 12 };
+  return R;
+}
+
+const JETZT = new Date();
+let HEUTE = tagnr(JETZT.getFullYear(), JETZT.getMonth(), JETZT.getDate());
+// Liest Aktivitäten-Exporte (Garmin, Strava und ähnliche) und erkennt die Spalten selbst.
+
+function csvZeilen(text) {
+  text = text.replace(/^\uFEFF/, '');
+  const kopf = text.slice(0, text.indexOf('\n'));
+  const trenner = [',', ';', '\t'].sort((a, b) => kopf.split(b).length - kopf.split(a).length)[0];
+  const zeilen = []; let z = [], f = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === trenner) { z.push(f); f = ''; }
+    else if (c === '\n') { z.push(f.replace(/\r$/, '')); f = ''; if (z.some(x => x !== '')) zeilen.push(z); z = []; }
+    else f += c;
+  }
+  z.push(f); if (z.some(x => x !== '')) zeilen.push(z);
+  return zeilen;
+}
+
+// "9.84", "9,84", "11,146" (Tausender), "1.234,5"
+function zahl(s) {
+  s = String(s ?? '').trim();
+  if (!s || /^-+$/.test(s)) return null;
+  if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, '');
+  else if (/^-?\d{1,3}(\.\d{3})+,\d+$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
+  else s = s.replace(',', '.');
+  const n = Number(s); return Number.isFinite(n) ? n : null;
+}
+
+// "01:09:49", "00:01:34.8", "7:06" oder reine Sekunden
+function sekunden(s) {
+  s = String(s ?? '').trim();
+  if (!s.includes(':')) return zahl(s);
+  const t = s.replace(',', '.').split(':').map(Number);
+  return t.some(x => !Number.isFinite(x)) ? null : t.reduce((a, x) => a * 60 + x, 0);
+}
+
+const MON = { jan: 1, feb: 2, mar: 3, 'mär': 3, apr: 4, may: 5, mai: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, okt: 10, nov: 11, dec: 12, dez: 12 };
+const p2 = n => String(n).padStart(2, '0');
+// Ergebnis immer Ortszeit "JJJJ-MM-TTThh:mm". Strava liefert UTC und wird umgerechnet.
+function datum(s, zone) {
+  s = String(s ?? '').trim(); let m;
+  if ((m = s.match(/^(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)/))) return `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}`;
+  if ((m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})[, ]+(\d{1,2}):(\d\d)/))) return `${m[3]}-${p2(m[2])}-${p2(m[1])}T${p2(m[4])}:${m[5]}`;
+  if ((m = s.match(/^([A-Za-zä]{3})[a-z]* (\d{1,2}), (\d{4}),? (\d{1,2}):(\d\d)(?::(\d\d))?\s*([AP]M)?/))) {
+    let h = +m[4]; if (m[7]) h = h % 12 + (m[7] === 'PM' ? 12 : 0);
+    const d = new Date(Date.UTC(+m[3], MON[m[1].toLowerCase()] - 1, +m[2], h, +m[5]));
+    const t = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).map(x => [x.type, x.value]));
+    return `${t.year}-${t.month}-${t.day}T${t.hour}:${t.minute}`;
+  }
+  return null;
+}
+
+function sportart(s) {
+  s = String(s || '').toLowerCase();
+  if (/rad|ride|cycl|bik/.test(s)) return 'rad';
+  if (/schwimm|swim/.test(s)) return 'schwimmen';
+  if (/kraft|strength|weight|fitness/.test(s)) return 'kraft';
+  if (/lauf|run|treadmill/.test(s)) return 'lauf';
+  return 'andere';
+}
+
+const median = a => { a = a.filter(x => x != null).sort((x, y) => x - y); return a.length ? a[a.length >> 1] : null; };
+
+function lies(text, zone = 'Europe/Berlin') {
+  const [kopf, ...zeilen] = csvZeilen(text);
+  const finde = re => kopf.map((k, i) => [k.trim().toLowerCase(), i]).filter(([k]) => re.test(k)).map(x => x[1]);
+  const sp = {
+    typ: finde(/^(aktivitätstyp|activity type|sportart|sport|type)$/)[0],
+    datum: finde(/^(datum|activity date|date|startzeit|start time)$/)[0],
+    dist: finde(/^(distanz|distance|strecke)( ?\(?km\)?)?$/),
+    zeit: finde(/^(zeit|moving time|time|dauer|duration)$/).concat(finde(/^(elapsed time|verstrichene zeit)$/)),
+    puls: finde(/^(ø herzfrequenz|average heart rate|avg hr|durchschnittliche herzfrequenz|ø puls)$/)[0],
+    max: finde(/^(maximale herzfrequenz|max heart rate|max hr|max\. herzfrequenz)$/),
+    tempo: finde(/^(ø pace|avg pace)$/)[0]
+  };
+  for (const k of ['typ', 'datum']) if (sp[k] == null) throw new Error('Spalte nicht gefunden: ' + k);
+  if (!sp.dist.length || !sp.zeit.length) throw new Error('Distanz oder Zeit nicht gefunden');
+  const laeufe = zeilen.filter(z => sportart(z[sp.typ]) === 'lauf');
+  // Distanz steht teils doppelt (km und m): Kombination nehmen, bei der das Lauftempo plausibel ist
+  let wahl = null;
+  for (const zi of sp.zeit) for (const di of sp.dist) for (const f of [1, .001]) {
+    const t = median(laeufe.map(z => { const d = zahl(z[di]) * f, s = sekunden(z[zi]); return d > 0 && s > 0 ? s / 60 / d : null; }));
+    if (!wahl && t > 2.8 && t < 14) wahl = { di, zi, f };
+  }
+  if (!wahl) throw new Error('Distanz und Zeit passen nicht zusammen');
+  // Maximalpuls teils doppelt: erste Spalte mit plausiblen Werten
+  const mi = sp.max.find(i => { const m = median(laeufe.map(z => zahl(z[i]))); return m > 90 && m < 230; });
+  const akt = [];
+  for (const z of zeilen) {
+    const d = datum(z[sp.datum], zone), art = sportart(z[sp.typ]);
+    if (!d) continue;
+    let km = zahl(z[wahl.di]); if (km != null) km *= wahl.f;
+    if (art === 'schwimmen' && wahl.f === 1 && km > 30) km /= 1000; // Garmin: Schwimmen in Metern
+    const s = sekunden(z[wahl.zi]), hr = sp.puls == null ? null : zahl(z[sp.puls]);
+    const a = { d, art, km: km == null ? null : +km.toFixed(3), s: s == null ? null : Math.round(s), hr: hr || null, mx: mi == null ? null : zahl(z[mi]) };
+    if (art === 'lauf' && km > 0 && s > 0) {
+      const p = sp.tempo == null ? null : sekunden(z[sp.tempo]), eigen = s / km;
+      a.p = p && Math.abs(p - eigen) < 6 ? p : Math.round(eigen); // Tempo in s/km
+    }
+    akt.push(a);
+  }
+  akt.sort((a, b) => a.d < b.d ? -1 : 1);
+  const n = i => i == null ? null : kopf[i];
+  return { akt, spalten: { Sportart: n(sp.typ), Datum: n(sp.datum), Distanz: n(wahl.di), Dauer: n(wahl.zi), Puls: n(sp.puls), Maximalpuls: n(mi), Tempo: n(sp.tempo) } };
+}
+
+// WHOOP workouts.csv: nur Rad, Schwimmen und Kraft, ohne Distanz. Läufe kommen immer aus der Hauptquelle.
+function liesWhoop(text) {
+  const [kopf, ...zeilen] = csvZeilen(text), i = n => kopf.indexOf(n);
+  const akt = [];
+  for (const z of zeilen) {
+    const n = z[i('Activity name')] || '', art = /cycl|spin|bik/i.test(n) ? 'rad' : /swim/i.test(n) ? 'schwimmen' : /strength|weight|functional/i.test(n) ? 'kraft' : null;
+    const d = datum(z[i('Workout start time')]), min = zahl(z[i('Duration (min)')]), hr = zahl(z[i('Average HR (bpm)')]);
+    if (!art || !d || !min || (art === 'rad' && hr < 90)) continue; // Rad unter 90 bpm ist eine Fehlerkennung oder ein Arbeitsweg
+    akt.push({ d, art, km: null, s: Math.round(min * 60), hr: hr || null, mx: zahl(z[i('Max HR (bpm)')]), q: 'w' });
+  }
+  return akt;
+}
+const liesDatei = text => /Workout start time/.test(text.slice(0, 400)) ? liesWhoop(text) : lies(text).akt;
+
+// Fügt Aktivitäten zusammen. Dieselbe Einheit aus zwei Quellen zählt einmal, die mit Distanz gewinnt, sonst die neuere.
+function vereine(alt, neu) {
+  const min = a => Date.parse(a.d + ':00Z') / 6e4, aus = [...neu];
+  for (const a of alt) if (!neu.some(b => b.art === a.art && b.d === a.d && b.q === a.q)) aus.push(a);
+  const fest = aus.filter(a => a.q !== 'w');
+  return aus.filter(a => a.q !== 'w' || !fest.some(b => b.art === a.art && min(b) < min(a) + a.s / 60 + 10 && min(a) < min(b) + (b.s || 0) / 60 + 10))
+    .sort((a, b) => a.d < b.d ? -1 : 1);
+}
+
+// Zip-Archive (Strava- oder WHOOP-Export) ohne Bibliothek: holt die passenden CSV-Dateien heraus
+async function csvAusZip(puffer) {
+  const v = new DataView(puffer), aus = []; let e = v.byteLength - 22;
+  while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('Kein gültiges Zip-Archiv');
+  let p = v.getUint32(e + 16, true);
+  for (let n = v.getUint16(e + 10, true); n--;) {
+    const art = v.getUint16(p + 10, true), lang = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true), ort = v.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(new Uint8Array(puffer, p + 46, nl));
+    if (/(^|\/)(workouts|activities[^/]*)\.csv$/i.test(name)) {
+      const start = ort + 30 + v.getUint16(ort + 26, true) + v.getUint16(ort + 28, true), teil = new Uint8Array(puffer, start, lang);
+      aus.push(art === 0 ? new TextDecoder().decode(teil) : await new Response(new Blob([teil]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text());
+    }
+    p += 46 + nl + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+  }
+  if (!aus.length) throw new Error('Im Archiv steckt keine passende CSV-Datei');
+  return aus;
+}
+
+if (typeof module !== 'undefined') module.exports = { lies, liesDatei, liesWhoop, vereine, csvAusZip, zahl, sekunden, datum, sportart };
+
+/* ---------- Teil 5: Ziel. Alles, was sich ändern kann, steht hier ---------- */
+const ZIEL = {
+  name: 'IRONMAN 70.3 Hradec Králové', ort: 'Hradec Králové', datum: '2027-08-15',
+  km: { schwimmen: 1.9, rad: 90, lauf: 21.1 },
+  limit: { schwimmen: 70, schwimmenRad: 330 }, limitStand: '2026', // Minuten
+  wechsel: [5, 10] // Minuten, Annahme
+};
+const VORGABEN = { std: 10, tage: 6, rad: 5, lauf: 6, ruhe: 0 }; // Tage: 0 = Montag
+
+/* ---------- Teil 6: Regeln ---------- */
+const REGEL = { plus: 1.08, erholung: .65, taper: [.6, .4], anteil: { schwimmen: .20, rad: .48, lauf: .32 }, langPlus: 1.5, langMax: 18, radMax: 85, radPlus: 10, hart: .2, kraft: 30 };
+const PHASEN = { grundlage: 'Grundlage', aufbau: 'Aufbau', spezifisch: 'Wettkampfspezifisch', taper: 'Tapering' };
+const SPORT = { lauf: 'Laufen', rad: 'Rad', schwimmen: 'Schwimmen', kraft: 'Kraft', rennen: 'Wettkampf' };
+const TITEL = {
+  'lauf-locker': 'Lockerer Lauf', 'lauf-lang': 'Langer Lauf', 'lauf-schwelle': 'Schwellenlauf', 'lauf-ziel': 'Zieltempo', 'lauf-koppel': 'Koppellauf', 'lauf-reiz': 'Kurze Reize',
+  'rad-locker': 'Lockere Fahrt', 'rad-lang': 'Lange Fahrt', 'rad-schwelle': 'Schwelle Rad', 'rad-langziel': 'Lange Fahrt', 'rad-reiz': 'Kurze Reize',
+  'schwimmen-technik': 'Technik', 'schwimmen-ausdauer': 'Ausdauer', 'schwimmen-frei': 'Freiwasser', 'kraft-kraft': 'Kraft', 'rennen-rennen': 'Wettkampf'
+};
+const TAGLANG = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
+const ZEITEN = ['morgens', 'mittags', 'abends'];
+const isoNr = s => tagnr(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10));
+const montagVon = n => n - vonNr(n).w;
+const ab5 = x => Math.floor(x / 5 + 1e-9) * 5;
+const std = m => komma(m / 60) + ' h';
+const hms = s => { s = Math.round(s / 60); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' h'; };
+
+// Alle Werte aus den Daten, die der Plan braucht. W = Ergebnis von rechne()
+function planWerte(akt, heute, W) {
+  const A = akt.filter(a => a.s > 0 && a.art !== 'andere').map(a => ({ ...a, nr: isoNr(a.d), h: +a.d.slice(11, 13), min: a.s / 60, last: a.s / 60 * (a.hr ? a.hr / 150 : 1) })).filter(a => a.nr <= heute);
+  const w = { A, fehlt: [], annahmen: [] }, von = (art, tage) => A.filter(a => a.art === art && a.nr > heute - tage);
+  // Gesamtform über Laufen, Rad und Schwimmen, gleiche Formel wie 2.3
+  const drei = A.filter(a => a.art !== 'kraft');
+  const gesamt = drei.length ? formkurve(drei, heute).at(-1) : null;
+  w.formLauf = W.form ? W.form.skala : null; w.formGesamt = gesamt ? skala100(gesamt.f - gesamt.e) : null;
+  const f = [w.formLauf, w.formGesamt].filter(x => x != null);
+  w.form = f.length ? Math.min(...f) : null;
+  w.ampel = w.form == null ? null : w.form < 25 ? 'rot' : w.form < 50 ? 'gelb' : 'grün';
+  if (w.form == null) w.fehlt.push('Die Ampel fehlt, weil es keine Trainingsdaten für die Form gibt.');
+  // Umfang der letzten 4 Wochen je Sportart, sonst Einstiegswert
+  w.start = {}; w.einstieg = {};
+  for (const [art, ein] of [['lauf', 60], ['rad', 120], ['schwimmen', 60]]) { const m = summe(von(art, 28), a => a.min) / 4; w.einstieg[art] = m === 0; w.start[art] = m || ein; }
+  w.schnitt4 = summe(A.filter(a => a.nr > heute - 28), a => a.min) / 4;
+  if (w.einstieg.schwimmen) w.annahmen.push('Schwimmen startet mit 2 mal 30 Minuten pro Woche (Einstiegswert, keine Daten in den letzten 4 Wochen).');
+  if (w.einstieg.rad) w.annahmen.push('Rad startet mit 2 mal 60 Minuten pro Woche (Einstiegswert, keine Daten in den letzten 4 Wochen).');
+  if (w.einstieg.lauf) w.annahmen.push('Laufen startet mit 3 mal 20 Minuten pro Woche (Einstiegswert, keine Läufe in den letzten 4 Wochen).');
+  const L4 = von('lauf', 28).filter(a => a.km); w.laengster = L4.length ? Math.max(...L4.map(a => a.km)) : null;
+  if (!w.laengster) w.fehlt.push('Kein Lauf in den letzten 4 Wochen, darum beginnt der lange Lauf bei höchstens 5 km.');
+  // Tempo aus der 10-km-Zeit
+  if (W.zehn) {
+    const p = W.zehn.s / 10, hm = W.zehn.s * (21.0975 / 10) ** 1.06 / 21.0975;
+    w.zehn = W.zehn.s; w.tempo = { locker: [p * 1.2, p * 1.3], schwelle: [p * 1.02, p * 1.06], ziel: [hm * 1.08, hm * 1.12] };
+  } else w.fehlt.push('In den letzten 8 Wochen gibt es keine drei Läufe ab 3 km, darum steht beim Laufen Gefühl statt Tempo.');
+  const alleL = A.filter(a => a.art === 'lauf' && a.p).slice(-20);
+  w.pace = w.tempo ? p => (w.tempo[p][0] + w.tempo[p][1]) / 2 : () => alleL.length ? mittel(alleL, a => a.p) : 450;
+  if (!w.tempo) w.annahmen.push('Die Laufdistanzen rechnen mit ' + mmss(w.pace()) + '\u00a0/km' + (alleL.length ? ' (Schnitt deiner letzten Läufe).' : '.'));
+  const G = W.galaxie; if (G && w.tempo) w.pulsLocker = Math.round(G.a + G.b * w.tempo.locker[0] / 60); else if (!G) w.fehlt.push('Ohne Puls in den Läufen fehlt die Pulsobergrenze fürs lockere Laufen.');
+  w.maxPuls = Math.max(0, ...A.map(a => a.art === 'lauf' ? a.mx || a.hr || 0 : 0)) || null;
+  // Rad- und Schwimmtempo für Distanzen
+  const rk = A.filter(a => a.art === 'rad' && a.km > 5 && a.min >= 40).slice(-20).map(a => a.km / a.min * 60), sk = A.filter(a => a.art === 'schwimmen' && a.km >= .5).slice(-20).map(a => a.s / a.km / 10);
+  const med = a => [...a].sort((x, y) => x - y)[a.length >> 1];
+  w.kmh = rk.length ? med(rk) : 23; w.s100 = sk.length ? med(sk) : 165;
+  w.annahmen.push(rk.length ? `Raddistanzen rechnen mit ${komma(w.kmh)} km/h, dem Median deiner früheren Fahrten.` : 'Raddistanzen rechnen mit 23 km/h.', sk.length ? `Schwimmdistanzen rechnen mit ${mmss(w.s100)} pro 100 m samt Pausen, dem Median deiner früheren Einheiten.` : 'Schwimmdistanzen rechnen mit 2:45 pro 100 m samt Pausen.');
+  if (w.maxPuls) w.annahmen.push(`Pulsbereiche für Schwelle und Zieltempo sind Prozentwerte deines höchsten Pulses (${w.maxPuls} bpm). Auf dem Rad liegt die lockere Grenze 10 bpm unter der beim Laufen.`);
+  // Regeln, die gerade greifen können
+  w.ausreisser = G ? G.G.filter(l => l.aus && l.nr > heute - 14).length : null;
+  const P = W.puls; w.pulsPlus = P && P.schnitt && P.davor && P.m >= montagVon(heute) - 7 ? P.schnitt - P.davor : null;
+  if (w.pulsPlus == null) w.fehlt.push('Der Pulsvergleich fehlt, weil es zuletzt zu wenige lockere Läufe gab.');
+  w.fitDelta = W.dna ? W.dna.delta : null;
+  const st = W.welle ? [...W.welle.stark].map(l => l.nr) : []; w.starkBis = st.length ? Math.max(...st) + 2 : null; // erster Tag nach 48 Stunden
+  // Trainingstage und Tageszeit der letzten 12 Wochen
+  const Q = A.filter(a => a.nr > heute - 84); w.tage = WT.map((_, i) => Q.filter(a => vonNr(a.nr).w === i).length);
+  const zeitVon = X => { const z = [0, 0, 0]; X.forEach(a => z[a.h < 11 ? 0 : a.h < 16 ? 1 : 2]++); return X.length ? z.indexOf(Math.max(...z)) : null; };
+  const alle = zeitVon(Q); w.zeit = WT.map((_, i) => zeitVon(Q.filter(a => vonNr(a.nr).w === i)) ?? alle);
+  if (!Q.length) w.fehlt.push('In den letzten 12 Wochen gibt es keine Einheiten, darum folgt die Verteilung nur deinen Vorgaben.');
+  // Prognose
+  const lang = (art, km) => A.filter(a => a.art === art && a.km >= km && a.nr > heute - 56);
+  const R = lang('rad', 25), S = lang('schwimmen', .8);
+  w.prognose = { lauf: w.tempo ? w.tempo.ziel.map(p => p * ZIEL.km.lauf) : null };
+  if (R.length) { const v = Math.max(...R.map(a => a.km / a.s)); w.prognose.rad = [ZIEL.km.rad / v, ZIEL.km.rad / v / .92]; } else w.prognose.rad = null;
+  if (S.length) { const v = Math.max(...S.map(a => a.km / a.s)); w.prognose.schwimmen = [ZIEL.km.schwimmen / v, ZIEL.km.schwimmen / v * 1.1]; } else w.prognose.schwimmen = null;
+  if (R.length || S.length) w.annahmen.push('Prognose Rad und Schwimmen: beste längere Einheit der letzten 8 Wochen, nach oben mit 8 bis 10 % Reserve.');
+  return w;
+}
+
+const nachbar = (a, b) => { const d = Math.abs(a - b); return d === 1 || d === 6; }; // Sonntag und Montag zählen als benachbart
+
+// Minuten einer Woche auf Einheiten verteilen
+function bauWoche(M, o, w) {
+  const e = [], add = (slot, art, typ, min, x) => { e.push({ slot, art, typ, min: Math.max(o.klein ? 10 : 15, ab5(min)), hart: 0, ...x }); return e.at(-1); };
+  const kraft = o.kraft ? REGEL.kraft : 0, E = M - kraft, z = o.anteil, s = z.schwimmen * E, b = z.rad * E, r = z.lauf * E, pl = w.pace('locker') / 60;
+  if (o.rennwoche) {
+    const nS = s >= 50 ? 2 : 1, nB = b >= 70 ? 2 : 1;
+    for (let i = 0; i < nS; i++) add('s' + (i + 1), 'schwimmen', i ? 'technik' : 'ausdauer', s / nS);
+    for (let i = 0; i < nB; i++) add('b' + (i + 2), 'rad', 'locker', b / nB);
+    add('l2', 'lauf', 'reiz', r * .55, { intensiv: true, hart: 5 }); add('l3', 'lauf', 'locker', r * .45);
+  } else {
+    const nS = o.s3 && s >= 105 ? 3 : 2;
+    for (let i = 0; i < nS; i++) add('s' + (i + 1), 'schwimmen', i === 0 && o.frei ? 'frei' : i === 1 && o.phase !== 'grundlage' ? 'ausdauer' : 'technik', s / nS);
+    // Rad
+    const spez = o.phase === 'spezifisch' && !o.erholung, frac = o.phase === 'grundlage' ? .6 : o.phase === 'taper' ? .6 : .72;
+    const lang = Math.min(spez ? Math.max(b - 35, b * .6) : b * frac, REGEL.radMax / w.kmh * 60, o.maxRad / w.kmh * 60), rest = b - lang, nB = o.b3 && rest >= 100 ? 3 : 2;
+    const B = add('bl', 'rad', spez ? 'langziel' : 'lang', lang, { lang: true, intensiv: spez });
+    for (let i = 0; i < nB - 1; i++) add('b' + (i + 2), 'rad', i === 0 && o.radHart ? (o.phase === 'taper' ? 'reiz' : 'schwelle') : 'locker', rest / (nB - 1), { intensiv: i === 0 && o.radHart });
+    // Laufen
+    const langL = Math.min(r * (o.phase === 'grundlage' ? .48 : .62), o.maxLauf * pl), restL = r - langL;
+    add('ll', 'lauf', 'lang', langL, { lang: true });
+    const kop = o.koppel ? klemm(ab5(restL * .4), 15, 30) : 0;
+    add('l2', 'lauf', o.laufHart || 'locker', o.koppel ? restL - kop : restL * .52, { intensiv: !!o.laufHart });
+    add('l3', 'lauf', o.koppel ? 'koppel' : 'locker', o.koppel ? kop : restL * .48);
+    if (kraft) add('k', 'kraft', 'kraft', kraft);
+    if (spez) B.zielHart = true;
+  }
+  // Rundungsreste verteilen: nie über M, lange Einheiten bleiben in ihren Grenzen
+  const max = { lauf: 60, rad: 120, schwimmen: 75 }, soll = ab5(M), S = () => summe(e, x => x.min);
+  for (let i = 0; S() > soll && i < 400; i++) { const x = e.filter(x => x.art !== 'kraft' && x.min > 10).sort((p, q) => q.min - p.min)[0]; if (!x) break; x.min -= 5; }
+  const frei = e.filter(x => !x.lang && x.typ !== 'koppel' && x.art !== 'kraft').sort((p, q) => p.art === q.art ? 0 : ['rad', 'schwimmen', 'lauf'].indexOf(p.art) - ['rad', 'schwimmen', 'lauf'].indexOf(q.art));
+  for (let i = 0, still = 0; S() < soll && still < frei.length; i++) { const x = frei[i % frei.length]; if (x.min + 5 <= max[x.art]) { x.min += 5; still = 0; } else still++; }
+  // Harte Minuten: zusammen höchstens 20 % der Woche
+  let topf = Math.floor(S() * REGEL.hart);
+  for (const x of e.filter(x => x.intensiv)) {
+    const h = x.typ === 'reiz' ? 5 : x.typ === 'langziel' ? Math.min(60, x.min * .35) : Math.min(o.phase === 'grundlage' ? 12 : x.art === 'rad' ? 30 : 25, x.min * .5);
+    x.hart = Math.max(4, Math.min(Math.floor(h), topf)); topf -= x.hart;
+  }
+  return e;
+}
+
+// Einheiten auf Tage legen: Vorgaben zuerst, dann die gewohnten Trainingstage
+function legeTage(e, V, w, o) {
+  const pref = i => w.tage[i] / Math.max(1, ...w.tage), ruhe = new Set([V.ruhe]), alle = [0, 1, 2, 3, 4, 5, 6];
+  const fest = o.rennwoche ? new Set([o.renntag]) : new Set([V.rad, V.lauf]);
+  if (o.rennwoche) { ruhe.delete(o.renntag); for (const d of alle) if (d > o.renntag) ruhe.add(d); if (o.renntag > 0) ruhe.add(o.renntag - 1); }
+  while (ruhe.size < 7 - V.tage) { const d = alle.filter(d => !ruhe.has(d) && !fest.has(d)).sort((a, b) => pref(a) - pref(b) || a - b)[0]; if (d == null) break; ruhe.add(d); }
+  const D = alle.filter(d => !ruhe.has(d) && !fest.has(d)), belegt = alle.map(() => []), setz = (x, d) => { x.tag = d; belegt[d].push(x); };
+  const hartTage = [];
+  if (!o.rennwoche) for (const x of e) { if (x.slot === 'bl' || x.typ === 'koppel') setz(x, V.rad); else if (x.slot === 'll') setz(x, V.lauf); if (x.tag != null && x.intensiv) hartTage.push(x.tag); }
+  let hart = e.filter(x => x.intensiv && x.tag == null);
+  const mild = x => { x.intensiv = false; x.hart = 0; x.typ = 'locker'; };
+  if (hartTage.length + hart.length > 2) hart.splice(2 - hartTage.length).forEach(mild);
+  const ok = D.filter(d => !(d === 0 && o.sonntagHart) && !hartTage.some(h => nachbar(h, d) || h === d));
+  if (hart.length === 2) {
+    let best = null; for (const a of ok) for (const b of ok) if (a !== b && !nachbar(a, b)) { const p = pref(a) + pref(b); if (!best || p > best.p + 1e-9) best = { a, b, p }; }
+    if (best) { setz(hart[0], best.a); setz(hart[1], best.b); hart = []; } else mild(hart.pop());
+  }
+  if (hart.length === 1) { const d = [...ok].sort((a, b) => pref(b) - pref(a) || a - b)[0]; if (d != null) setz(hart[0], d); else mild(hart[0]); }
+  const folge = ['lauf', 'rad', 'schwimmen', 'kraft'], T = o.rennwoche ? D : [...D, V.rad, V.lauf];
+  for (const x of e.filter(x => x.tag == null).sort((a, b) => folge.indexOf(a.art) - folge.indexOf(b.art))) {
+    const kosten = d => belegt[d].length * 10 + (belegt[d].length > 1 ? 5000 : 0) + (belegt[d].some(y => y.art === x.art) ? 1000 : 0) + (D.includes(d) ? 0 : 15)
+      + (x.art === 'lauf' && alle.some(k => nachbar(k, d) && belegt[k].some(y => y.art === 'lauf')) ? 6 : 0) + (x.art === 'kraft' && belegt[d].some(y => y.intensiv) ? 8 : 0) - 4 * pref(d);
+    setz(x, [...T].sort((a, b) => kosten(a) - kosten(b) || a - b)[0]);
+  }
+  for (const b of belegt) b.forEach((x, i) => { const z = w.zeit[x.tag]; x.zeit = z == null ? null : b.length > 1 && i ? (z === 2 ? 0 : 2) : z; });
+}
+
+const kmVon = (x, w) => x.art === 'kraft' ? null : x.art === 'rad' ? x.min / 60 * w.kmh : x.art === 'schwimmen' ? x.min * 60 / w.s100 / 10
+  : (x.min - x.hart) * 60 / w.pace('locker') + x.hart * 60 / w.pace(x.typ === 'ziel' ? 'ziel' : 'schwelle');
+
+// Einheiten mit Aktivitäten desselben Tages abhaken. Von Hand Gesetztes geht vor.
+function abgleich(E, A, Z) {
+  const frei = [...A];
+  for (const x of E) {
+    const i = x.pause ? -1 : frei.findIndex(a => a.nr === x.nr && (a.art === x.art || x.art === 'rennen'));
+    x.ist = i < 0 ? null : frei.splice(i, 1)[0]; x.fertig = Z.haken[x.id] ?? !!x.ist;
+  }
+  return E;
+}
+
+/* Plan über alle Wochen. Z = gespeicherter Zustand: { start, haken, verschoben, krank, wochen } */
+function plane(akt, heute, W, V, Z) {
+  const w = planWerte(akt, heute, W), rennNr = isoNr(ZIEL.datum), rennMo = montagVon(rennNr), jetztMo = montagVon(heute);
+  const P = { w, V, heute, rennNr, tage: rennNr - heute, wochen: [], gruende: [], ampel: w.ampel };
+  if (heute > rennNr) { P.vorbei = true; P.wochen = (Z.wochen || []).map(x => ({ ...x, vergangen: true, e: abgleich(x.e.map(y => ({ ...y, nr: x.mo + (Z.verschoben[y.id] ?? y.tag) })), w.A, Z) })); return P; }
+  const alt = new Map((Z.wochen || []).map(x => [x.mo, x]));
+  let startNr = Z.start && Z.start <= heute && alt.size ? Z.start : heute;
+  const startMo = montagVon(startNr), n = (rennMo - startMo) / 7 + 1, i0 = (jetztMo - startMo) / 7;
+  P.startNr = startNr; P.i0 = i0;
+  const maxMin = V.std * 60, sig = JSON.stringify(V);
+  // Reicht der Rahmen nicht, fällt zuerst Kraft weg, dann die dritte Schwimm-, dann die dritte Radeinheit
+  const plaetze = V.tage * 2, dabei = { kraft: maxMin >= 325 && plaetze >= 10, s3: maxMin >= 295 && plaetze >= 9, b3: maxMin >= 265 && plaetze >= 8 };
+  P.dabei = dabei; P.weg = [!dabei.kraft && 'Kraft', !dabei.s3 && 'die dritte Schwimmeinheit', !dabei.b3 && 'die dritte Radeinheit'].filter(Boolean);
+  const ausdauer = w.start.lauf + w.start.rad + w.start.schwimmen, anfang = Math.min(maxMin, ausdauer + (dabei.kraft ? REGEL.kraft : 0));
+  P.anfang = anfang; P.ausdauer = ausdauer;
+  // Krankheit: Pause, danach 7 Tage halber Umfang
+  const K = Z.krank, kBis = K ? K.bis ?? jetztMo + 7 : null, inPause = d => K && d >= K.von && d < kBis, halb = d => K && d >= kBis && d < kBis + 7;
+  P.krank = !!(K && K.bis == null);
+  const pulsHoch = w.pulsPlus != null && w.pulsPlus > 5, fitMinus = w.fitDelta != null && w.fitDelta < 0;
+  const neuJetzt = !alt.get(jetztMo)?.fest || i0 === 0, haltIdx = neuJetzt && i0 > 0 ? i0 : i0 + 1;
+  let stand = null, vorErh = false, vorHalt = false, sonntagHart = false, maxLauf = w.laengster || 5, ersterLauf = true, maxRad = w.einstieg.rad ? w.kmh : Math.max(w.kmh, ...w.A.filter(a => a.art === 'rad' && a.km && a.nr > heute - 28).map(a => a.km));
+  for (let i = 0; i < n; i++) {
+    const mo = startMo + i * 7, bis = n - 1 - i, phase = bis < 2 ? 'taper' : bis < 6 ? 'spezifisch' : bis < 14 ? 'aufbau' : 'grundlage';
+    const auftakt = i === 0 && startNr > mo, erholung = phase !== 'taper' && !auftakt && (bis - 1) % 4 === 0; // rückwärts gezählt, damit das Tapering auf 3 Belastungswochen folgt
+    const g = alt.get(mo), bleibt = i === i0 && i0 > 0 && g && g.fest && g.sig === sig; // laufende Woche behält ihren Umfang
+    if (i < i0 && g) { // Vergangenheit bleibt stehen
+      P.wochen.push({ ...g, vergangen: true, e: abgleich(g.e.map(x => ({ ...x, nr: mo + (Z.verschoben[x.id] ?? x.tag) })), w.A, Z) });
+      if (!g.erholung && g.phase !== 'taper') stand = g.soll; vorErh = g.erholung || g.auftakt; vorHalt = !!g.halten; sonntagHart = g.e.some(x => x.intensiv && x.tag === 6);
+      const l = g.e.find(x => x.slot === 'll'), b = g.e.find(x => x.slot === 'bl'); if (l) { maxLauf = ersterLauf ? l.km : Math.max(maxLauf, l.km); ersterLauf = false; } if (b) maxRad = Math.max(maxRad, b.km); continue;
+    }
+    // Wurde zuletzt unter 80 % erledigt, geht es vom tatsächlichen Stand weiter (nur wenn Daten oder Häkchen vorliegen)
+    if (i === i0 && i0 > 0 && !bleibt && !g?.fest && stand) {
+      const v = P.wochen.slice(-1).filter(x => !x.auftakt && x.e.some(y => y.fertig)), so = summe(v, x => summe(x.e, y => y.min)), ist = summe(v, x => summe(x.e.filter(y => y.fertig), y => y.min));
+      if (so && ist / so < .8) { stand *= Math.max(.7, ist / so); P.erfuellt = ist / so; }
+    }
+    if (i === i0 && g && P.erfuellt == null) P.erfuellt = g.erfuellt ?? null;
+    const krankeWoche = K && [0, 1, 2, 3, 4, 5, 6].some(d => inPause(mo + d) || halb(mo + d));
+    let M = stand ?? anfang, halten = false;
+    if (phase === 'taper') M *= REGEL.taper[1 - bis]; else if (erholung) M *= REGEL.erholung;
+    else if (stand != null && !vorErh && !krankeWoche) { halten = i === haltIdx && (pulsHoch || (fitMinus && !vorHalt)); if (!halten) M *= REGEL.plus; }
+    if (halten) P.gehalten = pulsHoch ? 'puls' : 'fitness';
+    M = Math.min(M, maxMin); if (bleibt) { M = g.soll; halten = !!g.halten; }
+    // Anteile wandern in 4 Wochen vom Startwert zum Richtwert
+    const t = Math.min(1, i / 4), anteil = {}; for (const a in REGEL.anteil) anteil[a] = w.start[a] / ausdauer * (1 - t) + REGEL.anteil[a] * t;
+    const juni = tagnr(vonNr(rennNr).j, 5, 1), rennwoche = bis === 0, spaet = i >= (n - 14) / 2;
+    const o = { phase, erholung, rennwoche, sonntagHart, renntag: rennNr - rennMo, anteil, kraft: dabei.kraft && phase !== 'taper', s3: dabei.s3, b3: dabei.b3, klein: phase === 'taper' || erholung,
+      frei: mo >= juni && !rennwoche && bis % 2 === 1, maxLauf: ersterLauf ? maxLauf : Math.min(REGEL.langMax, maxLauf + REGEL.langPlus), maxRad: i === 0 || auftakt ? maxRad : maxRad + REGEL.radPlus,
+      koppel: !erholung && (phase === 'spezifisch' || (phase === 'aufbau' && bis % 2 === 0)), laufHart: erholung ? null : phase === 'taper' ? 'reiz' : phase === 'spezifisch' ? (bis % 2 ? 'ziel' : 'schwelle') : phase === 'aufbau' || (spaet && !auftakt) ? 'schwelle' : null,
+      radHart: !erholung && (phase === 'aufbau' || phase === 'taper') };
+    if (stand == null && o.klein === false && M < 170) o.klein = true;
+    const e = bauWoche(M, o, w); legeTage(e, V, w, o);
+    e.forEach(x => { x.id = mo + '-' + x.slot; x.km = kmVon(x, w); delete x.lang; delete x.zielHart; });
+    const soll = summe(e, x => x.min), ll = e.find(x => x.slot === 'll'), bl = e.find(x => x.slot === 'bl');
+    // Als Ausgangspunkt für die nächste Steigerung zählt nur, was nach Ampel und Pause wirklich im Plan steht
+    const teil = x => { const d = mo + x.tag; return d < startNr || inPause(d) ? 0 : ab5(x.min * (halb(d) ? .5 : w.ampel === 'rot' && d >= heute && d < heute + 7 ? .7 : 1)) / x.min; };
+    if (ll && teil(ll)) { maxLauf = ersterLauf ? ll.km * teil(ll) : Math.max(maxLauf, ll.km * teil(ll)); ersterLauf = false; } if (bl) maxRad = Math.max(maxRad, bl.km * teil(bl));
+    vorHalt = halten; sonntagHart = e.some(x => x.intensiv && x.tag === 6);
+    if (rennwoche) e.push({ slot: 'rennen', id: mo + '-rennen', art: 'rennen', typ: 'rennen', tag: rennNr - rennMo, min: 0, hart: 0, km: null, zeit: 0 });
+    let E = e;
+    if (i === i0) { // vergangene Tage dieser Woche bleiben, wie sie waren
+      const fest = g ? g.e.filter(x => mo + x.tag < heute) : []; E = [...fest, ...e.filter(x => mo + x.tag >= Math.max(heute, startNr) && !fest.some(y => y.id === x.id))];
+    }
+    E.forEach(x => x.nr = mo + (Z.verschoben[x.id] ?? x.tag));
+    P.wochen.push({ mo, fest: i === i0, phase, erholung, auftakt, soll, sig, halten, erfuellt: i === i0 ? P.erfuellt ?? null : null, einstieg: i < 5, e: E });
+    if (!erholung && phase !== 'taper') stand = soll; vorErh = erholung || auftakt || krankeWoche;
+  }
+  // Kurzfristige Regeln für die nächsten Tage
+  const zu = (x, grund) => { x.typ = x.art === 'rad' && x.slot === 'bl' ? 'lang' : 'locker'; x.intensiv = false; x.hart = 0; x.grund = grund; };
+  const kuenftig = P.wochen.slice(i0).flatMap(x => x.e).filter(x => x.nr >= heute && x.art !== 'rennen').sort((a, b) => a.nr - b.nr);
+  for (const x of kuenftig) {
+    if (inPause(x.nr)) { x.pause = true; continue; }
+    if (w.ampel === 'rot' && x.nr < heute + 7 && !halb(x.nr)) { x.min = Math.max(5, ab5(x.min * .7)); if (x.intensiv) zu(x, `Deine Form steht auf ${w.form} (rot), darum 30 % weniger und nichts Intensives.`); else x.grund = `Deine Form steht auf ${w.form} (rot), darum 30 % weniger Umfang.`; }
+    if (halb(x.nr)) { x.min = Math.max(5, ab5(x.min * .5)); if (x.intensiv) zu(x, ''); x.grund = 'Nach der Pause startest du eine Woche mit halbem Umfang.'; }
+  }
+  if (w.ampel === 'gelb') { let k = 0; for (const x of kuenftig) if (x.intensiv && x.nr < heute + 7 && ++k > 1) zu(x, `Deine Form steht auf ${w.form} (gelb), darum bleibt es bei einer intensiven Einheit in 7 Tagen.`); }
+  if (w.starkBis != null) for (const x of kuenftig) if (x.intensiv && x.nr < w.starkBis) { zu(x, 'Dein letzter Lauf gehört zu den stärksten 7 % aus der Soundwave, darum folgt erst nach 48 Stunden wieder etwas Intensives.'); P.pause48 = true; }
+  if (w.ausreisser >= 3) { const x = kuenftig.find(x => x.intensiv && !x.pause); if (x) zu(x, `${w.ausreisser} Läufe in 14 Tagen hatten einen zu hohen Puls fürs Tempo. Dahinter können Müdigkeit, Hitze oder ein Infekt stecken.`); }
+  kuenftig.forEach(x => x.km = kmVon(x, w));
+  P.wochen.slice(i0).forEach(x => abgleich(x.e, w.A, Z));
+  P.gruende = gruende(P); return P;
+}
+
+// Die drei Werte, die den Plan gerade am stärksten beeinflussen: greifende Regeln zuerst
+function gruende(P) {
+  const { w, V } = P, g = [], add = (r, wert, satz) => g.push({ r, wert, satz });
+  if (P.krank) add(100, 'Pause', 'Du hast dich krank gemeldet. Danach geht es eine Woche mit halbem Umfang weiter.');
+  if (w.ampel === 'rot') add(95, `Form ${w.form}, rot`, '30 % weniger Umfang in den nächsten 7 Tagen und nichts Intensives.');
+  if (w.ampel === 'gelb') add(90, `Form ${w.form}, gelb`, 'Umfang wie geplant, aber höchstens eine intensive Einheit in 7 Tagen.');
+  if (w.ausreisser >= 3) add(88, `${w.ausreisser} Ausreißer`, 'Zu hoher Puls fürs Tempo in den letzten 14 Tagen, die nächste intensive Einheit wird locker.');
+  if (P.gehalten === 'puls') add(86, `Puls +${Math.round(w.pulsPlus)} bpm`, 'Lockere Läufe kosten mehr als zuletzt, der Umfang steigt nächste Woche nicht.');
+  if (P.gehalten === 'fitness') add(84, `Fitness ${vz(w.fitDelta, komma)}`, 'Sie ist in 4 Wochen gesunken, der Umfang bleibt eine Woche gleich.');
+  if (P.pause48) add(82, 'Soundwave', 'Nach einem deiner stärksten Läufe folgt 48 Stunden nichts Intensives.');
+  if (P.erfuellt) add(80, `${Math.round(P.erfuellt * 100)} % erledigt`, 'Der Umfang geht von dem weiter, was du zuletzt wirklich geschafft hast.');
+  if (P.i0 < 5) { const ein = [w.einstieg.rad && 'Rad', w.einstieg.schwimmen && 'Schwimmen'].filter(Boolean); add(70, `Ø ${Math.round(w.start.lauf)} min Laufen`, `So viel läufst du pro Woche. ${ein.length ? ein.join(' und ') + ' starten mit Einstiegswerten, zusammen ' : 'Mit allen Sportarten '}${std(P.anfang)}.`.replace(/^(.*)(Rad|Schwimmen) starten/, (m, a, b) => ein.length === 1 ? a + b + ' startet' : m)); }
+  if (w.tempo) add(60, `10 km in ${mmss(w.zehn)}`, `Daraus kommt dein lockeres Tempo: ${mmss(w.tempo.locker[0])} bis ${mmss(w.tempo.locker[1])}\u00a0/km${w.pulsLocker ? `, höchstens ${w.pulsLocker} bpm` : ''}.`);
+  if (w.ampel === 'grün') add(50, `Form ${w.form}, grün`, 'Du bist ausgeruht genug, das Training läuft wie geplant.');
+  if (w.laengster) add(40, `${komma(w.laengster)} km`, 'Dein längster Lauf der letzten 4 Wochen ist die Obergrenze für den ersten langen Lauf.');
+  const t = w.tage.map((x, i) => [x, i]).filter(x => x[0]).sort((a, b) => b[0] - a[0]).slice(0, 2); if (t.length) add(30, t.map(x => TAGLANG[x[1]]).join(' und '), 'Dort trainierst du am häufigsten, darum liegen dort bevorzugt Einheiten.');
+  add(20, `${V.std} Stunden`, 'Mehr plant die App in keiner Woche.');
+  return g.sort((a, b) => b.r - a.r).slice(0, 3);
+}
+
+// Alles, was die Detailkarte zeigt (6.8)
+function details(x, P, wo) {
+  const { w } = P, T = w.tempo, m = x.min, teil = (f, min = 5, max = 15) => klemm(ab5(m * f), Math.min(min, ab5(m / 3)), max), tp = k => `${mmss(T[k][0])} bis ${mmss(T[k][1])}\u00a0/km`;
+  const pz = (a, b) => w.maxPuls ? `, Puls ${Math.round(w.maxPuls * a)} bis ${Math.round(w.maxPuls * b)} bpm (Annahme)` : '';
+  const lock = T ? tp('locker') + (w.pulsLocker ? `, Puls höchstens ${w.pulsLocker} bpm` : '') : 'Gefühl 3 bis 4 von 10, du kannst in ganzen Sätzen reden';
+  const satz = (h, min = 4, max = 10) => { let n = Math.max(1, Math.round(h / (h > 30 ? 15 : h > 14 ? 8 : 4))); return `${n} mal ${Math.max(1, Math.floor(h / n))} Minuten`; };
+  const k = x.art + '-' + x.typ, d = { aufbau: [], ziel: '', hinweise: [] }, form = w.form != null ? `Deine Form steht heute auf ${w.form} (${w.ampel})` : null;
+  const ein = teil(.2), aus = teil(.12, 5, 10), haupt = m - ein - aus, radL = `Gefühl 3 bis 4 von 10${w.pulsLocker ? `, Puls höchstens ${w.pulsLocker - 10} bpm (Annahme)` : ''}`;
+  const umfang = w.einstieg[x.art] ? `Für ${SPORT[x.art]} gibt es in den letzten 4 Wochen keine Daten, darum startest du mit dem Einstiegswert ${x.art === 'rad' ? '2 mal 60' : x.art === 'schwimmen' ? '2 mal 30' : '3 mal 20'} Minuten pro Woche.` : `Du kamst zuletzt auf ${Math.round(w.start[x.art] || w.schnitt4)} Minuten ${SPORT[x.art]} pro Woche, von dort wächst der Umfang.`;
+  const woche = wo.einstieg ? umfang : `Der Umfang steigt ab deinem Startwert von ${std(P.anfang)} um höchstens 8 % pro Woche, diese Woche sind es ${std(wo.soll)}.`;
+  const zehn = T ? `Deine 10-km-Zeit von ${mmss(w.zehn)} aus dem Ghost Mode legt das Tempo fest.` : woche;
+  switch (k) {
+    case 'lauf-locker': d.aufbau = [`${ein} min sehr locker einlaufen`, `${haupt} min gleichmäßig locker`, `${aus} min austrudeln`]; d.ziel = lock; d.warum = zehn; break;
+    case 'lauf-lang': d.aufbau = [`${ein} min sehr locker einlaufen`, `${haupt} min ruhig und gleichmäßig, Gehpausen sind erlaubt`, `${aus} min austrudeln`]; d.ziel = lock; d.warum = w.laengster ? `Dein längster Lauf der letzten 4 Wochen hatte ${komma(w.laengster)} km. Das war die Obergrenze zum Start, danach kommen höchstens 1,5 km pro Woche dazu.` : woche; break;
+    case 'lauf-koppel': d.aufbau = ['Direkt nach dem Rad umziehen und loslaufen', `${m - 5} min locker, die ersten Minuten bewusst ruhig`, '5 min gehen']; d.ziel = lock; d.warum = `Noch ${Math.ceil(P.tage / 7)} Wochen bis zum Wettkampf: Jetzt lernt der Körper den Wechsel vom Rad zum Laufen.`; break;
+    case 'lauf-schwelle': case 'lauf-ziel': { const z = k === 'lauf-ziel'; d.aufbau = [`${teil(.25)} min einlaufen mit 3 Steigerungen`, `${satz(x.hart)} ${z ? 'im Zieltempo' : 'an der Schwelle'}, dazwischen 2 min traben`, 'Den Rest locker auslaufen']; d.ziel = T ? tp(z ? 'ziel' : 'schwelle') + (z ? pz(.8, .86) : pz(.86, .91)) : z ? 'Gefühl 6 von 10' : 'Gefühl 7 von 10'; d.warum = form ? `${form}, darum ist heute etwas Intensives erlaubt.` : zehn; break; }
+    case 'lauf-reiz': d.aufbau = [`${teil(.4)} min locker einlaufen`, '5 mal 1 min zügig, dazwischen 2 min locker', 'Den Rest locker auslaufen']; d.ziel = T ? tp('schwelle') + ' in den schnellen Minuten' : 'Gefühl 7 von 10'; d.warum = `Noch ${P.rennNr - x.nr} Tage bis zum Start: Der Umfang sinkt, kurze Reize halten dich wach.`; break;
+    case 'rad-locker': d.aufbau = [`${ein} min einfahren`, `${haupt} min locker, 85 bis 95 Umdrehungen pro Minute`, `${aus} min ausfahren`]; d.ziel = radL; d.warum = woche; break;
+    case 'rad-lang': d.aufbau = [`${ein} min einfahren`, `${haupt} min gleichmäßig locker, regelmäßig trinken`, `${aus} min ausfahren`]; d.ziel = radL; d.warum = woche; break;
+    case 'rad-langziel': d.aufbau = [`${teil(.2, 10, 20)} min einfahren`, `${satz(x.hart)} im Zieltempo, dazwischen 10 min locker, sonst ruhig rollen`, '10 min ausfahren']; d.ziel = 'Zieltempo: Gefühl 5 bis 6 von 10' + pz(.74, .8) + '. Sonst Gefühl 3 bis 4'; d.warum = form ? `${form}, und bis zum Start sind es noch ${Math.ceil((P.rennNr - x.nr) / 7)} Wochen: Zeit fürs Zieltempo.` : woche; break;
+    case 'rad-schwelle': d.aufbau = [`${teil(.25)} min einfahren`, `${satz(x.hart)} an der Schwelle, dazwischen 4 min locker`, 'Den Rest locker ausfahren']; d.ziel = 'Gefühl 7 von 10' + pz(.8, .86); d.warum = form ? `${form}, darum ist heute etwas Intensives erlaubt.` : woche; break;
+    case 'rad-reiz': d.aufbau = [`${teil(.4)} min einfahren`, '5 mal 1 min zügig, dazwischen 2 min locker', 'Den Rest locker ausfahren']; d.ziel = 'Gefühl 7 von 10 in den schnellen Minuten'; d.warum = `Noch ${P.rennNr - x.nr} Tage bis zum Start: Der Umfang sinkt, kurze Reize halten dich wach.`; break;
+    case 'schwimmen-technik': d.aufbau = [`${ein} min locker einschwimmen`, `${haupt} min Technik: 25 bis 50 m Übung, dann 50 m ganze Lage, kurze Pausen`, `${aus} min locker ausschwimmen`]; d.ziel = 'Gefühl 3 bis 4 von 10, sauber vor schnell'; d.warum = woche; break;
+    case 'schwimmen-ausdauer': d.aufbau = [`${ein} min einschwimmen`, `${haupt} min in Blöcken von 200 bis 400 m, dazwischen 20 s Pause`, `${aus} min ausschwimmen`]; d.ziel = `Gefühl 4 bis 5 von 10, etwa ${mmss(w.s100)} pro 100 m samt Pausen (Annahme)`; d.warum = woche; break;
+    case 'schwimmen-frei': d.aufbau = [`${ein} min ruhig einschwimmen, an Wasser und Anzug gewöhnen`, `${haupt} min gleichmäßig, alle 6 bis 8 Züge zur Boje schauen`, `${aus} min locker zurück`]; d.ziel = 'Gefühl 4 von 10'; d.warum = `Noch ${Math.ceil((P.rennNr - x.nr) / 7)} Wochen bis zum Start in der Elbe, darum alle zwei Wochen Freiwasser.`; d.hinweise.push('Nur, wenn das Wasser warm genug ist. Mit Neoprenanzug und nie allein.'); break;
+    case 'kraft-kraft': d.aufbau = ['5 min aufwärmen', '20 min: Kniebeuge, Ausfallschritt, Hüftheben, Rudern, Unterarmstütz, je 2 bis 3 Sätze', '5 min dehnen']; d.ziel = 'Gefühl 6 von 10, zwei Wiederholungen bleiben übrig'; d.warum = w.A.some(a => a.art === 'kraft' && a.nr > P.heute - 28) ? `Du hast in den letzten 4 Wochen ${w.A.filter(a => a.art === 'kraft' && a.nr > P.heute - 28).length} mal Kraft trainiert, das bleibt als feste Einheit drin.` : 'Einmal Kraft pro Woche gehört in jede Aufbauwoche.'; break;
+    default: d.aufbau = [`${komma(ZIEL.km.schwimmen)} km Schwimmen in der Elbe, Rolling Start`, `${ZIEL.km.rad} km Rad, schnell und leicht wellig`, `${komma(ZIEL.km.lauf)} km Laufen, flach an Elbe und Adler`]; d.ziel = T ? `Laufen ${tp('ziel')}` : 'Nach Gefühl, vorne ruhig'; d.warum = 'Darauf läuft der ganze Plan zu.';
+  }
+  if (x.grund) d.warum = x.grund;
+  if (wo.phase === 'spezifisch' && ['ll', 'bl'].includes(x.slot)) d.hinweise.push('Teste die Verpflegung so, wie du sie im Wettkampf planst.');
+  if (wo.einstieg && w.einstieg[x.art]) d.hinweise.push('Einstiegswert, keine Daten');
+  return d;
+}
+
+
+/* ---------- Teil 7.4: Speichern, nur in diesem Browser ---------- */
+const LAGER = 'training-os';
+const leerZustand = () => ({ v: 1, name: null, akt: null, vorgaben: { ...VORGABEN }, geaendert: {}, haken: {}, verschoben: {}, krank: null, start: null, wochen: [] });
+let speicherOk = true, Z = leerZustand();
+const istTag = x => Number.isInteger(x) && x >= 0 && x <= 6;
+// Prüft alles, was aus Speicher oder Sicherungsdatei kommt
+function pruefeZustand(x) {
+  const n = leerZustand(); if (!x || typeof x !== 'object' || x.v !== 1) return null;
+  const zahlOk = v => v == null || Number.isFinite(v), obj = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {};
+  if (typeof x.name === 'string') n.name = x.name.slice(0, 40);
+  if (Array.isArray(x.akt)) n.akt = x.akt.filter(a => a && /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(a.d) && ['lauf', 'rad', 'schwimmen', 'kraft', 'andere'].includes(a.art) && [a.km, a.s, a.hr, a.mx, a.p].every(zahlOk))
+    .map(a => ({ d: a.d, art: a.art, km: a.km ?? null, s: a.s ?? null, hr: a.hr ?? null, mx: a.mx ?? null, ...(a.p ? { p: a.p } : {}), ...(a.q === 'w' ? { q: 'w' } : {}) }));
+  const V = obj(x.vorgaben), G = obj(x.geaendert);
+  if (Number.isInteger(V.std) && V.std >= 4 && V.std <= 20) n.vorgaben.std = V.std; if ([4, 5, 6].includes(V.tage)) n.vorgaben.tage = V.tage;
+  if (['rad', 'lauf', 'ruhe'].every(k => istTag(V[k])) && new Set([V.rad, V.lauf, V.ruhe]).size === 3) for (const k of ['rad', 'lauf', 'ruhe']) n.vorgaben[k] = V[k];
+  for (const k in VORGABEN) if (G[k] === true) n.geaendert[k] = true;
+  const id = /^\d+-[a-z0-9]+$/; for (const [k, v] of Object.entries(obj(x.haken))) if (id.test(k) && typeof v === 'boolean') n.haken[k] = v; for (const [k, v] of Object.entries(obj(x.verschoben))) if (id.test(k) && istTag(v)) n.verschoben[k] = v;
+  if (x.krank && Number.isInteger(x.krank.von) && (x.krank.bis == null || Number.isInteger(x.krank.bis))) n.krank = { von: x.krank.von, bis: x.krank.bis ?? null };
+  if (Number.isInteger(x.start)) n.start = x.start;
+  if (Array.isArray(x.wochen)) n.wochen = x.wochen.filter(w => w && Number.isInteger(w.mo) && w.phase in PHASEN && Number.isFinite(w.soll) && Array.isArray(w.e)).map(w => ({ mo: w.mo, phase: w.phase, erholung: !!w.erholung, auftakt: !!w.auftakt, einstieg: !!w.einstieg, soll: w.soll, sig: String(w.sig), erfuellt: Number.isFinite(w.erfuellt) ? w.erfuellt : null, fest: !!w.fest, halten: !!w.halten,
+    e: w.e.filter(e => e && id.test(e.id) && TITEL[e.art + '-' + e.typ] && istTag(e.tag) && Number.isFinite(e.min) && zahlOk(e.km)).map(e => ({ slot: e.id.split('-')[1], id: e.id, art: e.art, typ: e.typ, tag: e.tag, min: e.min, km: e.km ?? null, hart: Number(e.hart) || 0, intensiv: !!e.intensiv, pause: !!e.pause, zeit: [0, 1, 2].includes(e.zeit) ? e.zeit : null })) }));
+  return n;
+}
+try {
+  const roh = localStorage.getItem(LAGER);
+  // Manche Browser melden den Speicher beim Laden sehr selten kurz als leer. Darum einmal neu laden, bevor etwas überschrieben wird
+  if (!roh && !localStorage.getItem('training-os-foto') && !/^geprueft/.test(window.name)) { window.name = 'geprueft'; location.reload(); }
+  if (roh) Z = pruefeZustand(JSON.parse(roh)) || Z;
+} catch { speicherOk = false; }
+function speichere() {
+  try { localStorage.setItem(LAGER, JSON.stringify(Z)); speicherOk = true; } catch { if (speicherOk) melde('Hier lässt sich nichts speichern. Die App läuft weiter, vergisst aber beim Schließen deine Änderungen.'); speicherOk = false; }
+}
+let meldeUhr; function melde(s, ms = 6000) { const m = $('#meldung'); m.textContent = s; m.hidden = false; clearTimeout(meldeUhr); meldeUhr = setTimeout(() => m.hidden = true, ms); }
+
+let quelle, W, P, eigene;
+function rechneAlles() {
+  eigene = !!(DATEN || Z.akt); // eingebettete und selbst geladene Daten zusammen, sonst Beispieldaten
+  quelle = eigene ? { name: Z.name || DATEN?.name, akt: vereine(DATEN?.akt || [], Z.akt || []) } : { ...beispiel(HEUTE), name: Z.name };
+  W = window.WERTE = rechne(quelle.akt, HEUTE); planNeu();
+}
+function planNeu() {
+  P = window.PLAN = plane(quelle.akt, HEUTE, W, Z.vorgaben, Z);
+  if (P.vorbei) return;
+  Z.start = P.startNr;
+  Z.wochen = P.wochen.map(w => ({ mo: w.mo, phase: w.phase, erholung: w.erholung, auftakt: w.auftakt, einstieg: w.einstieg, soll: w.soll, sig: w.sig, erfuellt: w.erfuellt ?? null, fest: !!w.fest, halten: !!w.halten, e: w.e.map(e => ({ id: e.id, art: e.art, typ: e.typ, tag: e.tag, min: e.min, km: e.km == null ? null : +e.km.toFixed(2), hart: e.hart, intensiv: !!e.intensiv, zeit: e.zeit, ...(e.pause ? { pause: true } : {}) })) }));
+}
+rechneAlles();
+
+/* ---------- Bühne einpassen ---------- */
+let massstab = 1, planAn = false; const groessen = [];
+function einpassen() {
+  const m = getComputedStyle($('#mass')), [o, r, u, l] = ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'].map(k => parseFloat(m[k]) || 0);
+  const B = $('#rolle').clientWidth, H = $('#rolle').clientHeight, b = B - l - r, h = H - o - u, hoch = h > b, bu = $('#buehne');
+  const wechsel = document.body.classList.contains('hoch') !== hoch; document.body.classList.toggle('hoch', hoch);
+  if (planAn && hoch) { massstab = b / 834; bu.style.transform = `translate(${l}px,${o}px) scale(${massstab})`; bu.style.marginBottom = `${bu.offsetHeight * (massstab - 1) + o + u}px`; }
+  else { massstab = Math.min(b / 1440, h / 1080); bu.style.marginBottom = ''; $('#rolle').scrollTop = 0; bu.style.transform = `translate(${l + (b - 1440 * massstab) / 2}px,${o + (h - 1080 * massstab) / 2}px) scale(${massstab})`; }
+  const bl = $('#blatt'), k = Math.min(hoch ? b / 720 : massstab * 1.12, 1.35); bl.style.transform = `translate(-50%,-50%) scale(${k})`; bl.style.setProperty('--mh', `${(h - 30) / k - 48}px`);
+  if (wechsel) maleWeg(); groessen.forEach(f => f());
+}
+function leinwand(c, w, h) {
+  const g = c.getContext('2d'); c.style.width = w + 'px'; c.style.height = h + 'px';
+  groessen.push(() => { const d = klemm(devicePixelRatio * massstab, 1, 2); c.width = Math.round(w * d); c.height = Math.round(h * d); g.setTransform(d, 0, 0, d, 0, 0); });
+  return g;
+}
+addEventListener('resize', einpassen); addEventListener('orientationchange', () => setTimeout(einpassen, 250));
+
+/* ---------- Symbole ---------- */
+const ICO = {
+  lauf: 'M14.5 5.2a1.6 1.6 0 1 0 0-.1M6 11l3.5-3 4 1.5-2.5 5 3.5 2.5V21M11 14.5L9 18H5M13.5 9.5L16 12h3', rad: 'M6 19a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM18 19a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM6 15.5l4-7h5l3 7M10 8.5l3 7h-3M9 6h2.5M15 8.5L14 5.5h2.5',
+  schwimmen: 'M3 15c1.5-1.3 3-1.3 4.5 0s3 1.3 4.5 0 3-1.3 4.5 0 3 1.3 4.5 0M3 19c1.5-1.3 3-1.3 4.5 0s3 1.3 4.5 0 3-1.3 4.5 0 3 1.3 4.5 0M6 12l5-4 4 4M17.5 9.5a1.6 1.6 0 1 0 0-.1', kraft: 'M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12', rennen: 'M6 21V4h12l-2.5 4L18 12H6',
+  links: 'M15 5l-7 7 7 7', rechts: 'M9 5l7 7-7 7', haken: 'M5 12.5l4.5 4.5L19 7.5', zu: 'M6 6l12 12M18 6L6 18', laden: 'M12 16V4M7.5 8.5L12 4l4.5 4.5M4 16v4h16v-4', frage: 'M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM12 11v5M12 8v.01',
+  raster: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', kalender: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
+  puls: 'M3 12h4l2.5-7 5 14 2.5-7h4', herz: 'M12 20S4 15 4 9.2A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 8 2.2C20 15 12 20 12 20z',
+  regler: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', plus: 'M12 5v14M5 12h14',
+  person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15 0', helix: 'M7 3c0 6 10 6 10 12v6M17 3c0 6-10 6-10 12v6M8.5 6h7M8.5 18h7',
+  ton: 'M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4', wellen: 'M3 8c3-4 6 4 9 0s6 4 9 0M3 15c3-4 6 4 9 0s6 4 9 0',
+  geist: 'M5 20V11a7 7 0 0 1 14 0v9l-2.4-2-2.3 2-2.3-2-2.3 2-2.3-2zM9.5 11v.01M14.5 11v.01', uhr: 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2.5 2M9.5 2h5',
+  berg: 'M3 19l6-11 4 6 2-3 6 8z', blitz: 'M13 3L5 14h6l-1 7 8-11h-6z', flagge: 'M6 21V4h11l-2 4 2 4H6', ziel: 'M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  foto: 'M4 7h4l1.5-2h5L16 7h4v12H4zM12 16a3.3 3.3 0 1 0 0-6.6 3.3 3.3 0 0 0 0 6.6z', lupe: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l4.5 4.5', dreh: 'M20 12a8 8 0 1 1-2.5-5.8M20 3v4h-4', ebenen: 'M12 4l9 5-9 5-9-5zM4 14l8 4.5 8-4.5'
+};
+const ico = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[n]}"/></svg>`;
+const kopf = (i, t, z = '') => `<div class="sym">${ico(i)}</div><h2 class="titel">${t}</h2><div class="zeit">${z}</div>`;
+const kasten = (l, t, w, h, c, inhalt) => `<div class="${c}" style="left:${l}px;top:${t}px;width:${w}px${h ? `;height:${h}px` : ''}">${inhalt}</div>`;
+const zz = (x, art) => `<span data-z="${x}" data-f="${art}">${FMT[art](x)}</span>`; // Zahl, die hochzählt
+const FMT = { ganz: x => komma(x, 0), eins: x => komma(x), zwei: x => komma(x, 2), vz1: x => vz(x, komma), vzzeit: x => vz(x, mmss) };
+const fehlt = (id, i, t, satz) => $(id).innerHTML = kopf(i, t) + `<p class="fehlt">${satz}</p>`;
+
+/* ---------- Rahmen ---------- */
+function rahmen() {
+  const name = (quelle.name || '').trim(), sicher = document.createElement('span'); sicher.textContent = name;
+  $('#gruss').textContent = name ? 'Hey ' + name : 'Hey';
+  $('#ich').innerHTML = `<div class="rund glas" aria-hidden="true">${ico('plus')}</div><div class="rund" id="avatar">${name ? '' : ico('person')}</div>`;
+  if (name) { $('#avatar').textContent = name[0].toUpperCase(); $('#ich').append(sicher); }
+  $('#beispiel').hidden = eigene; $('#beispiel').textContent = planAn ? 'Beispielplan' : 'Beispieldaten';
+}
+{
+  ['raster', 'kalender', 'puls', 'herz', 'regler'].forEach((n, i) => {
+    const b = document.createElement(i < 2 ? 'button' : 'div'); b.className = 'nav rund ein ' + (i ? 'glas' : 'an'); b.style.cssText = `--i:${i};--n:${i + 2}`;
+    if (i < 2) { b.setAttribute('aria-label', ['Dashboard', 'Trainingsplan'][i]); b.onclick = () => zeigeAnsicht(i === 1); } else b.setAttribute('aria-hidden', 'true');
+    b.innerHTML = ico(n); $('#buehne').insertBefore(b, $('#gruss'));
+  });
+  $('#leiste').innerHTML = [['dreh', 'Drehen'], ['lupe', 'Zoom'], ['ebenen', 'Ebenen'], ['uhr', '12 Monate']].map(([i, t]) => `<div class="pille glas">${ico(i)}${t}</div>`).join('');
+}
+
+/* ---------- Karten ---------- */
+const malen = []; // laufende Zeichnungen: f(sekunden)
+
+function karten() {
+  if (!W.L.length) {
+    [['#aktiv', 'puls', 'Aktivität'], ['#dna', 'helix', 'Performance DNA'], ['#puls', 'herz', 'Puls'], ['#geist', 'geist', 'Ghost Mode'], ['#welle', 'ton', 'Training Soundwave'], ['#form', 'wellen', 'Form']]
+      .forEach(([a, b, c]) => fehlt(a, b, c, 'In der Datei steht kein Lauf, darum gibt es hier nichts zu rechnen.'));
+    return;
+  }
+
+  { // Aktivität
+    const A = W.aktiv, x0 = 78, sp = 35, maxKm = Math.max(...A.W.map(l => l.km || 0), 1), zellen = {};
+    let h = kopf('puls', 'Aktivität', A.diese ? 'diese Woche' : woche(A.mo));
+    WT.forEach((t, i) => h += kasten(x0 + i * sp, 75, sp, 0, 'kl m', t));
+    ['Morgens', 'Mittags', 'Abends'].forEach((t, i) => h += kasten(20, 98 + i * 28, 60, 0, 'kl', t) + kasten(x0, 120 + i * 28, 7 * sp, 1, 'linie', ''));
+    A.W.forEach(l => { const r = l.std < 11 ? 0 : l.std < 16 ? 1 : 2, k = vonNr(l.nr).w + '-' + r; (zellen[k] ||= []).push(l); });
+    for (const k in zellen) {
+      const [t, r] = k.split('-').map(Number), z = zellen[k], hoch = Math.min(10, 22 / z.length - 2);
+      z.forEach((l, i) => { const b = Math.max(hoch, (sp - 4) * (l.km || 0) / maxKm), y = 106 + r * 28 + (i - (z.length - 1) / 2) * (hoch + 2) - hoch / 2;
+        h += `<div class="lauf" title="${komma(l.km, 2)} km" style="left:${x0 + t * sp + 2}px;top:${y}px;width:${b}px;height:${hoch}px"></div>`; });
+    }
+    h += kasten(20, 190, 170, 0, 'zahl', zz(A.km, 'eins') + '<small>km</small>') + kasten(121, A.diese ? 206 : 190, 200, 0, 'kl r', A.diese ? A.W.length + (A.W.length === 1 ? ' Lauf' : ' Läufe') : 'letzte Laufwoche,<br>diese Woche noch kein Lauf');
+    $('#aktiv').innerHTML = h;
+  }
+
+  { // Performance DNA
+    const D = W.dna;
+    if (!D.voll) fehlt('#dna', 'helix', 'Performance DNA', 'Deine Läufe reichen noch keine 12 Wochen zurück, darum fehlt diese Kurve.');
+    else {
+      $('#dna').innerHTML = kopf('helix', 'Performance DNA', '12 Wochen') + '<canvas style="left:20px;top:66px"></canvas>'
+        + kasten(20, 160, 60, 0, 'kl', kurz(D.reihe[0].n)) + kasten(70, 160, 201, 0, 'kl m', '<i class="pkt" style="background:var(--am)"></i>Fitness <i class="pkt" style="background:var(--or);margin-left:12px"></i>Ermüdung') + kasten(261, 160, 60, 0, 'kl r', 'heute')
+        + kasten(20, 182, 140, 0, 'zahl', zz(D.form, 'vz1')) + kasten(20, 215, 140, 0, 'kl', 'Form heute')
+        + kasten(181, 182, 140, 0, 'zahl r', D.delta == null ? '' : zz(D.delta, 'vz1')) + kasten(161, 215, 160, 0, 'kl r', 'Fitness in 4 Wochen');
+      const b = 301, hoch = 92, g = leinwand($('#dna canvas'), b, hoch), n = 150, R = D.reihe;
+      const diff = R.map(x => x.e - x.f), lo = Math.min(...diff), hi = Math.max(...diff);
+      const abst = i => { const k = i / n * (R.length - 1), j = Math.floor(k), v = diff[j] + ((diff[j + 1] ?? diff[j]) - diff[j]) * (k - j); return 11 + 27 * (hi > lo ? (v - lo) / (hi - lo) : .5); };
+      const roh = Array.from({ length: n + 1 }, (_, i) => abst(i)); // weiche Kurve statt Knick an jedem Lauftag
+      const A = roh.map((_, i) => { let s = 0, w = 0; for (let k = -9; k <= 9; k++) if (roh[i + k] != null) { const q = Math.exp(-k * k / 32); s += roh[i + k] * q; w += q; } return s / w; });
+      malen.push(t => {
+        g.clearRect(0, 0, b, hoch); const teile = [];
+        const P = (i, s) => { const w = i / n * Math.PI * 5 + t * .45 + s * Math.PI; return [i / n * (b - 6) + 3, hoch / 2 + A[i] * Math.sin(w), Math.cos(w)]; };
+        for (let i = 3; i < n; i += 5) { const p = P(i, 0), q = P(i, 1); teile.push([-2, () => { const v = g.createLinearGradient(0, p[1], 0, q[1]), a = .32; v.addColorStop(0, `rgba(245,185,58,${a})`); v.addColorStop(1, `rgba(242,106,46,${a})`); g.strokeStyle = v; g.lineWidth = 1.1; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); }]); }
+        for (const s of [0, 1]) for (let i = 0; i < n; i++) {
+          const p = P(i, s), q = P(i + 1, s), z = (p[2] + 1) / 2, f = s ? '242,106,46' : '245,185,58';
+          teile.push([p[2], () => {
+            g.lineCap = 'round'; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]);
+            if (z > .45) { g.strokeStyle = `rgba(${f},${.16 * z})`; g.lineWidth = 10 * z; g.stroke(); }
+            g.strokeStyle = `rgba(${f},${.22 + .78 * z})`; g.lineWidth = 1.4 + 2 * z; g.stroke();
+          }]);
+        }
+        teile.sort((x, y) => x[0] - y[0]).forEach(x => x[1]());
+      });
+    }
+  }
+
+  { // Puls
+    const P = W.puls;
+    if (P.warum) fehlt('#puls', 'herz', 'Puls', P.warum);
+    else {
+      const da = P.tage.filter(Boolean), lo = Math.min(...da.map(x => x.min)) - 2, hi = Math.max(...da.map(x => x.max)) + 2, y = v => 150 - 52 * (v - lo) / (hi - lo);
+      let h = kopf('herz', 'Puls', 'letzte 12 Wochen');
+      const wert = (l, t, v) => `<div class="kl m" style="left:${l}px;top:${t}px;width:43px;line-height:15px;font-size:11.5px;color:var(--tx)">${v}</div>`;
+      P.tage.forEach((x, i) => {
+        const l = 20 + i * 43;
+        h += kasten(l, 168, 43, 0, 'kl m', WT[i]);
+        if (!x) h += `<div style="left:${l + 20}px;top:123px;width:3px;height:3px;border-radius:2px;background:var(--li)"></div>`;
+        else { const o = Math.min(y(x.max), y(x.min) - 9);
+          h += `<div style="left:${l + 16}px;top:${o}px;width:11px;height:${y(x.min) - o}px;border-radius:6px;background:#F7B733;box-shadow:0 0 14px rgba(247,183,51,.35)"></div>` + wert(l, o - 16, x.max) + (x.min < x.max ? wert(l, y(x.min) + 1, x.min) : ''); }
+      });
+      h += kasten(20, 190, 170, 0, 'zahl', zz(P.schnitt, 'ganz') + '<small>bpm</small>')
+        + kasten(121, 190, 200, 0, 'kl r', 'Schnitt ' + woche(P.m) + '<br>locker = Ø bis ' + P.grenze + ' bpm');
+      $('#puls').innerHTML = h;
+    }
+  }
+
+  { // Ghost Mode
+    const G = W.geist;
+    if (G.warum) fehlt('#geist', 'geist', 'Ghost Mode', G.warum);
+    else {
+      const a = G.jetzt.s / 60, b = G.frueher.s / 60, lang = Math.ceil((Math.max(a, b) + 2) / 5) * 5, kurzz = Math.floor((Math.min(a, b) - 2) / 5) * 5;
+      const ort = m => (lang - m) / (lang - kurzz), cx = 150, cy = 158, r = 132; // links langsam, rechts schnell
+      const pt = (f, rr) => { const w = Math.PI * (1 - f); return [cx + rr * Math.cos(w), cy - rr * Math.sin(w)]; };
+      let s = '';
+      for (let i = 0; i < 54; i++) { const f = i / 53, [x1, y1] = pt(f, r), [x2, y2] = pt(f, r - 20); s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity="${f <= ort(a) + .01 ? .95 : .38}"/>`; }
+      const [gx, gy] = pt(ort(b), r - 10), [hx, hy] = pt(ort(a), r - 10);
+      s += `<circle cx="${gx}" cy="${gy}" r="15" fill="#fff" opacity=".20"/><circle cx="${gx}" cy="${gy}" r="9" fill="#fff" opacity=".62"/>`
+        + `<circle cx="${hx}" cy="${hy}" r="24" fill="url(#gl)"/><circle cx="${hx}" cy="${hy}" r="10" fill="#F26A2E" stroke="#fff" stroke-width="2"/>`;
+      $('#geist').innerHTML = kopf('geist', 'Ghost Mode', 'letzte 8 Wochen')
+        + '<div id="reihe" aria-hidden="true">' + ['uhr', 'herz', 'berg', 'blitz', 'puls', 'flagge', 'ziel'].map(i => `<span>${ico(i)}</span>`).join('') + '</div>'
+        + `<svg style="left:20px;top:150px;overflow:visible" width="300" height="190" viewBox="0 0 300 190" role="img" aria-label="Tacho: heute ${mmss(G.jetzt.s)}, vor 12 Monaten ${mmss(G.frueher.s)} über 10 km"><defs><radialGradient id="gl"><stop offset="0" stop-color="#ff8a4c" stop-opacity=".9"/><stop offset="1" stop-color="#F26A2E" stop-opacity="0"/></radialGradient></defs>${s}</svg>`
+        + kasten(20, 232, 300, 0, 'm', '<span style="font-size:14px;color:rgba(244,241,236,.78)">Vorsprung</span>')
+        + kasten(20, 252, 300, 0, 'm', `<span style="font-size:50px;line-height:58px;font-weight:500;letter-spacing:-1.8px;font-variant-numeric:tabular-nums">${zz(G.vorsprung, 'vzzeit')}</span>`)
+        + kasten(20, 318, 60, 0, 'kl', lang + ':00') + kasten(260, 318, 60, 0, 'kl r', kurzz + ':00')
+        + kasten(80, 318, 180, 0, 'kl m', G.vorsprung < 0 ? 'heute langsamer' : G.vorsprung > 0 ? 'heute schneller' : 'gleich schnell')
+        + kasten(28, 366, 140, 0, '', `<div class="kl"><i class="pkt" style="background:var(--or);box-shadow:0 0 10px var(--or)"></i>heute</div><div class="zahl" style="margin-top:3px">${mmss(G.jetzt.s)}</div>`)
+        + kasten(172, 366, 140, 0, 'r', `<div class="kl"><i class="pkt" style="background:rgba(255,255,255,.62)"></i>vor 12 Monaten</div><div class="zahl" style="margin-top:3px;opacity:.72">${mmss(G.frueher.s)}</div>`)
+        + '<div style="left:28px;right:28px;top:440px;height:1px;background:rgba(255,255,255,.16)"></div>'
+        + kasten(20, 458, 300, 0, 'm', '<span style="font-size:17px;font-weight:500">Du gegen dich vor 12 Monaten</span>')
+        + kasten(20, 484, 300, 0, 'kl m', '10 km, gleiche Anstrengung').replace('kl m" style="', 'kl m" style="color:rgba(244,241,236,.72);');
+    }
+  }
+
+  { // Training Soundwave
+    const S = W.welle, von = S.vor12, b = 476, hoch = 84;
+    if (!S.n) fehlt('#welle', 'ton', 'Training Soundwave', 'In den letzten 12 Monaten gibt es keinen Lauf.');
+    else {
+      const mx = Math.max(...W.jahr.map(l => l.last)), abst = Math.min(4.5, b / S.n), breit = Math.max(1, Math.min(2.6, abst * .62));
+      const xs = W.jahr.map(l => (l.nr + l.std / 24 - von) / (W.heute + 1 - von) * (b - 6) + 3); // gleiche Tage rücken auseinander
+      for (let i = 1; i < xs.length; i++) xs[i] = Math.max(xs[i], xs[i - 1] + abst);
+      for (let i = xs.length - 1, r = b - 2; i >= 0; i--, r -= abst) if (xs[i] > r) xs[i] = r; else break;
+      let s = `<line x1="0" x2="${b}" y1="${hoch / 2}" y2="${hoch / 2}" stroke="rgba(215,205,192,.20)" stroke-width="1"/>`;
+      W.jahr.forEach((l, i) => { const h = Math.max(3, hoch * l.last / mx), o = S.stark.has(l);
+        s += `<line class="strich" x1="${xs[i]}" x2="${xs[i]}" y1="${(hoch - h) / 2}" y2="${(hoch + h) / 2}" stroke="${o ? '#F26A2E' : 'rgba(215,205,192,.42)'}" stroke-width="${breit}" stroke-linecap="round"${o ? ' style="filter:drop-shadow(0 0 5px #F26A2E)"' : ''}/>`; });
+      $('#welle').innerHTML = kopf('ton', 'Training Soundwave', kurz(von + 1) + ' bis heute')
+        + kasten(20, 66, 476, 0, 'zahl m', `<span style="color:#ff8145">${zz(S.km, 'eins')} km</span>`) + kasten(20, 99, 476, 0, 'kl m', 'letzte 12 Monate') + kasten(20, 114, 476, 0, 'kl m', 'jeder Lauf ein Strich')
+        + `<svg style="left:20px;top:134px;overflow:visible" width="${b}" height="${hoch}" role="img" aria-label="Belastung je Lauf der letzten 12 Monate">${s}</svg>`
+        + kasten(20, 224, 200, 0, 'zahl', zz(S.n, 'ganz') + '<small>Läufe</small>') + kasten(246, 224, 250, 0, 'zahl r', `<small style="margin:0 7px 0 0">längster Lauf</small>${zz(S.max, 'eins')}<small>km</small>`);
+    }
+  }
+
+  { // Form-Welle
+    const F = W.form;
+    $('#form').innerHTML = kopf('wellen', 'Form', 'letzte 12 Wochen') + '<canvas style="left:1px;top:66px;-webkit-mask:radial-gradient(150px 70px at 50% 50%,rgba(0,0,0,.18) 45%,#000);mask:radial-gradient(150px 70px at 50% 50%,rgba(0,0,0,.18) 45%,#000)"></canvas>'
+      + kasten(20, 100, 476, 0, 'm', `<span style="font-size:52px;line-height:56px;font-weight:500;letter-spacing:-1.8px">${zz(F.skala, 'ganz')}</span>`) + kasten(20, 157, 476, 0, 'm', `<span style="font-size:15px;color:rgba(244,241,236,.8)">${F.wort}</span>`)
+      + kasten(20, 224, 230, 0, 'zahl', zz(F.km, 'eins') + '<small>Ø km pro Woche</small>') + kasten(246, 224, 250, 0, 'zahl r', zz(F.n, 'eins') + '<small>Läufe pro Woche</small>');
+    const b = 514, h = 150, g = leinwand($('#form canvas'), b, h), farben = ['242,106,46', '245,185,58', '255,246,228', '150,170,205'];
+    malen.push(t => {
+      g.clearRect(0, 0, b, h);
+      farben.forEach((f, k) => {
+        g.beginPath();
+        for (let x = 0; x <= b; x += 4) { const y = h / 2 + Math.sin(x * (.011 + k * .0025) + t * (.32 + k * .09) + k * 1.7) * (34 - k * 5) + Math.sin(x * .023 - t * .21 + k) * 7; x ? g.lineTo(x, y) : g.moveTo(x, y); }
+        g.strokeStyle = `rgba(${f},.13)`; g.lineWidth = 8; g.stroke(); g.strokeStyle = `rgba(${f},.78)`; g.lineWidth = 1.7; g.stroke();
+      });
+    });
+  }
+}
+
+/* ---------- Run Galaxy ---------- */
+function galaxie() {
+  const X = W.galaxie, E = $('#etikett'); $('#tip').hidden = true;
+  if (!X) { E.innerHTML = kasten(20, 16, 278, 0, '', '<b style="font-size:20px;font-weight:500">Run Galaxy</b><p class="kl" style="white-space:normal;margin-top:6px">Zu wenige Läufe mit Puls in den letzten 12 Monaten, darum bleibt die Galaxie leer.</p>'); return; }
+  E.innerHTML = kasten(20, 14, 200, 0, '', '<h2 style="font-size:20px;font-weight:500;letter-spacing:-.2px">Run Galaxy</h2>') + kasten(20, 41, 220, 0, 'kl', X.G.length + ' Läufe · jeder Lauf ein Stern')
+    + kasten(218, 18, 80, 0, 'zahl r', `<span style="color:#ff8145">${zz(X.aus, 'ganz')}</span>`)
+    + '<div style="left:20px;right:20px;top:69px;height:1px;background:var(--li)"></div>'
+    + kasten(20, 82, 210, 0, 'kl', '<i class="pkt" style="background:var(--or);box-shadow:0 0 8px var(--or)"></i>Puls zu hoch fürs Tempo') + kasten(198, 82, 100, 0, 'kl r', '<i class="pkt" style="background:#FFF6E4;box-shadow:0 0 8px #F7BE5C"></i>im Soll');
+
+  const B = 1336, H = 400, g = leinwand($('#galaxie'), B, H), r = zufall(7), G = X.G;
+  const sprite = (rgb, kern) => { const c = document.createElement('canvas'); c.width = c.height = 128; const q = c.getContext('2d'), v = q.createRadialGradient(64, 64, 0, 64, 64, 64);
+    kern.forEach(([o, a, weiss]) => v.addColorStop(o, `rgba(${weiss ? '255,250,240' : rgb},${a})`)); q.fillStyle = v; q.fillRect(0, 0, 128, 128); return c; };
+  const stern = [[0, 1, 1], [.09, 1, 1], [.17, .8], [.32, .26], [.6, .07], [1, 0]];
+  const SP = { or: sprite('242,106,46', [[0, 1, 1], [.05, 1, 1], [.11, 1], [.24, .72], [.45, .24], [1, 0]]), we: sprite('255,246,228', stern), am: sprite('247,190,92', stern), bl: sprite('150,170,205', stern), glut: sprite('236,140,62', [[0, .55], [.35, .2], [1, 0]]) };
+
+  // Achsen: x Tempo (rechts schneller), y Puls (oben höher), z Datum (vorne heute)
+  const HX = 430, HY = 108, HZ = 290, reihe = k => { const v = G.map(l => l[k]).sort((a, b) => a - b); return [v[0], v.at(-1)]; };
+  const [tMin, tMax] = reihe('tempo'), [pMin, pMax] = reihe('hr'), z0 = W.welle.vor12;
+  const fx = v => tMax > tMin ? (.92 - 1.84 * (v - tMin) / (tMax - tMin)) * HX : 0, fy = v => pMax > pMin ? (-.9 + 1.8 * (v - pMin) / (pMax - pMin)) * HY : 0, fz = n => (-1 + 2 * (n - z0) / (W.heute - z0)) * HZ;
+  const S = G.map(l => ({ l, x: fx(l.tempo), y: fy(l.hr), z: fz(l.nr + l.std / 24) }));
+  const dist = (a, b) => ((a.x - b.x) / 150) ** 2 + ((a.y - b.y) / 60) ** 2 + ((a.z - b.z) / 130) ** 2;
+  S.forEach(a => a.dicht = summe(S, b => Math.exp(-dist(a, b) / 2)));
+  const ges = summe(S, a => a.dicht ** 2), K = { x: summe(S, a => a.x * a.dicht ** 2) / ges, y: summe(S, a => a.y * a.dicht ** 2) / ges, z: summe(S, a => a.z * a.dicht ** 2) / ges };
+  const weit = S.map(a => Math.sqrt(dist(a, K))).sort((a, b) => a - b), q1 = weit[Math.floor(weit.length * .4)], q2 = weit[Math.floor(weit.length * .75)];
+  const eng = Math.min(1, (45 / S.length) ** .42), sanft = Math.min(1, (45 / S.length) ** .3); // viele Läufe: kleinere, zartere Sterne
+  S.forEach(a => { const d = Math.sqrt(dist(a, K)); a.farbe = a.l.aus ? 'or' : d <= q1 ? 'we' : d <= q2 ? 'am' : 'bl'; a.r = (9 + 6.2 * Math.sqrt(a.l.km || 1)) * eng; a.held = a.l === X.held; });
+
+  // Staub um die dichtesten Stellen
+  const staub = Array.from({ length: 2000 }, () => { let w = r() * ges, i = 0; while (i < S.length - 1 && (w -= S[i].dicht ** 2) > 0) i++;
+    const a = S[i], s = .5 + 1.3 * r() ** 2, p = { x: a.x + normal(r) * 88 * s, y: a.y + normal(r) * 34 * s, z: a.z + normal(r) * 80 * s };
+    const d = Math.sqrt(dist(p, K)); p.f = d < 1.1 ? 0 : d < 2.3 ? 1 : 2; p.a = .12 + .5 * r() ** 2; p.g = .7 + 1.1 * r() ** 3; return p; }).sort((a, b) => a.f - b.f);
+  const farbe = ['rgb(255,232,196)', 'rgb(247,184,92)', 'rgb(150,170,205)'];
+  for (const p of [...S, ...staub]) { p.sx = (r() - .5) * 2600; p.sy = (r() - .5) * 900; p.sz = (r() - .5) * 1500; }
+
+  const neig = .12, cn = Math.cos(neig), sn = Math.sin(neig), F = 2200, mx = 735, my = 196;
+  let cw, sw;
+  const proj = (x, y, z) => { const a = x * cw + z * sw, b = z * cw - x * sw, h = y * cn - b * sn, t = b * cn + y * sn, k = F / (F - t); return [mx + a * k, my - h * k, k, t]; };
+  const tip = $('#tip'), Hd = X.held;
+  if (Hd) {
+    const d = vonNr(Hd.nr), lang = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'][d.w];
+    tip.innerHTML = `<b>${lang}, ${d.t}. ${MO[d.m]}</b><br>${komma(Hd.km, 2)} km · ${mmss(Hd.tempo * 60)} /km · ${komma(Hd.hr, 0)} bpm<br>` + (Hd.aus ? '<em>Puls zu hoch</em>' : 'höchster Puls fürs Tempo, noch im Soll');
+    tip.hidden = false;
+  }
+  const tw = tip.offsetWidth, th = tip.offsetHeight;
+  const monate = []; { const e = vonNr(z0); for (let i = 1; i <= 12; i++) { const n = tagnr(e.j, e.m + i, 1); if (n <= W.heute) monate.push([MO[(e.m + i) % 12], fz(n)]); } }
+  const schrift = '-apple-system,"SF Pro Text",system-ui,sans-serif';
+
+  malen.push((t, flug) => {
+    const gier = .42 + (RUHIG ? 0 : Math.PI / 10 * Math.sin(t * 2 * Math.PI / 24)); cw = Math.cos(gier); sw = Math.sin(gier);
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, B, H); g.globalCompositeOperation = 'lighter';
+    const pos = p => flug >= 1 ? proj(p.x, p.y, p.z) : proj(p.sx + (p.x - p.sx) * flug, p.sy + (p.y - p.sy) * flug, p.sz + (p.z - p.sz) * flug);
+
+    // warmer Kern
+    const k = proj(K.x, K.y, K.z); g.globalAlpha = .62 * flug; g.drawImage(SP.glut, k[0] - 330, k[1] - 150, 660, 300); g.globalAlpha = .5 * flug; g.drawImage(SP.glut, k[0] - 130, k[1] - 80, 260, 160);
+
+    // Achsen
+    const linie = (a, b) => { const p = proj(...a), q = proj(...b); g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); };
+    const wort = (s, p, dx, dy, al, a = .5) => { const q = proj(...p); g.textAlign = al; g.fillStyle = `rgba(236,230,220,${a})`; g.fillText(s, q[0] + dx, q[1] + dy); };
+    g.globalAlpha = flug; g.lineWidth = .8; g.strokeStyle = 'rgba(236,230,220,.24)'; g.font = '12px ' + schrift; const u = -HY * 1.12;
+    linie([-HX, u, -HZ], [HX, u, -HZ]); linie([-HX, u, -HZ], [-HX, HY, -HZ]); linie([HX, u, -HZ], [HX, u, HZ]);
+    g.strokeStyle = 'rgba(236,230,220,.09)'; linie([-HX, u, HZ], [HX, u, HZ]); linie([-HX, u, -HZ], [-HX, u, HZ]);
+    wort('Tempo', [0, u, -HZ], 0, -8, 'center', .72); wort(mmss(tMax * 60) + ' /km', [fx(tMax), u, -HZ], 0, -8, 'center'); wort(mmss(tMin * 60) + ' /km', [fx(tMin), u, -HZ], 0, -8, 'center');
+    wort('Puls', [-HX, HY, -HZ], 0, -10, 'center', .72); wort(pMax + '', [-HX, fy(pMax), -HZ], -8, 4, 'right'); wort(pMin + '', [-HX, fy(pMin), -HZ], -8, 4, 'right');
+    wort('Zeit', [HX, u, HZ], 26, 6, 'left', .72);
+    let lx = -1e9, ly = -1e9; for (const [n, z] of monate) { const q = proj(HX, u, z); if (Math.hypot(q[0] - lx, (q[1] - ly) * 1.6) < 25) continue; lx = q[0]; ly = q[1]; g.textAlign = 'left'; g.fillStyle = 'rgba(236,230,220,.46)'; g.fillText(n, q[0] + 9, q[1] + 4); }
+
+    // Staub
+    let f = -1; for (const p of staub) { const q = pos(p); if (p.f !== f) g.fillStyle = farbe[f = p.f]; g.globalAlpha = p.a * (flug < 1 ? .35 + .65 * flug : 1); const s = p.g * q[2]; g.fillRect(q[0] - s / 2, q[1] - s / 2, s, s); }
+
+    // Linie in Zeitfolge
+    const Q = S.map(pos); g.globalAlpha = flug ** 3; g.strokeStyle = `rgba(255,226,186,${.2 * sanft * eng})`; g.lineWidth = .7; g.beginPath(); Q.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.stroke();
+
+    // Sterne mit Tiefenunschärfe: weit weg von der Mitte größer und blasser
+    S.forEach((a, i) => {
+      const q = Q[i], tief = Math.min(1, Math.abs(q[3]) / 420), puls = a.l.aus && !RUHIG ? 1 + .13 * Math.sin(t * 2.4 + i) : 1, R = a.r * q[2] * (1 + .55 * tief) * puls * 1.55;
+      g.globalAlpha = (1 - (a.l.aus ? .25 : .5) * tief) * (a.l.aus ? 1 : sanft); g.drawImage(SP[a.farbe], q[0] - R, q[1] - R, 2 * R, 2 * R);
+      if (a.held) {
+        const e = (RUHIG ? 0 : 1.5 * Math.sin(t * 2.4)) + 19; g.globalAlpha = flug; g.strokeStyle = 'rgba(255,170,124,.95)'; g.lineWidth = 1.4; g.beginPath(); g.arc(q[0], q[1], e, 0, 7); g.stroke();
+        // Tooltip bleibt im freien Bereich zwischen Gruß, Etikett und Werkzeugleiste
+        const links = q[0] - 32 - tw > 150, x = 100 + (links ? q[0] - 32 - tw : q[0] + 32), y = klemm(70 + q[1] - th * .8, 124, 372 - th);
+        tip.style.transform = `translate(${x}px,${y}px)`; tip.style.opacity = klemm((flug - .8) * 5, 0, 1);
+      }
+    });
+    g.globalAlpha = 1;
+  });
+}
+
+/* ---------- Cinema Mode ---------- */
+{
+  const SCHL = 'training-os-foto', f = $('#foto'), sage = s => $('#hinweis').textContent = s;
+  const zeig = u => { f.style.backgroundImage = u ? `url("${u}")` : ''; f.classList.toggle('da', !!u); $('#fotoweg').hidden = !u; };
+  $('#fotowahl').innerHTML = ico('foto') + 'Foto wählen';
+  window.zeigeFoto = (u, merken) => { zeig(u); if (merken) try { localStorage.setItem(SCHL, u); } catch { } };
+  try { const u = localStorage.getItem(SCHL); if (u && u.startsWith('data:image/')) zeig(u); } catch { }
+  $('#fotowahl').onclick = () => $('#datei').click();
+  $('#fotoweg').onclick = () => { zeig(null); sage(''); try { localStorage.removeItem(SCHL); } catch { } };
+  $('#datei').onchange = e => {
+    const d = e.target.files[0]; e.target.value = ''; if (!d) return;
+    const l = new FileReader(); l.onerror = () => sage('Das Foto ließ sich nicht lesen.');
+    l.onload = () => {
+      const b = new Image(); b.onerror = () => sage('Dieses Bildformat kann der Browser nicht öffnen.');
+      b.onload = () => {
+        const k = Math.min(1, 2000 / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k);
+        c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); const u = c.toDataURL('image/jpeg', .85); zeig(u); sage('');
+        try { localStorage.setItem(SCHL, u); } catch { sage('Das Foto wird angezeigt, aber nicht gespeichert, weil der Speicher voll oder gesperrt ist.'); }
+      };
+      b.src = l.result;
+    };
+    l.readAsDataURL(d);
+  };
+}
+
+/* ---------- Start ---------- */
+let zahlen = [], t0 = null, fertig = false;
+function zeichne() { // Dashboard und Plan neu aufbauen, auch nach neuen Daten
+  malen.length = 0; groessen.length = 0; rahmen(); karten(); galaxie(); zeichnePlan(); einpassen();
+  zahlen = RUHIG ? [] : [...document.querySelectorAll('[data-z]')].map(e => ({ e, z: +e.dataset.z, f: FMT[e.dataset.f], ende: e.textContent })); t0 = null; fertig = false;
+  if (RUHIG) { const einmal = () => malen.forEach(f => f(0, 1)); groessen.push(einmal); einmal(); }
+}
+/* ---------- Teil 7: Plan-Ansicht ---------- */
+const FARBE = { lauf: '#F26A2E', rad: '#F5B93A', schwimmen: '#96AACD', kraft: 'rgba(244,241,236,.72)', rennen: '#ffffff' };
+const pk = (i, t, re = '') => `<div class="pk"><div class="sym">${ico(i)}</div><h2>${t}</h2>${re ? `<div class="re">${re}</div>` : ''}</div>`;
+const dauer = m => m < 60 ? m + ' min' : Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0') + ' h';
+const kmText = x => x.km == null ? '' : x.art === 'schwimmen' ? komma(Math.round(x.km * 20) * 50, 0) + ' m' : komma(x.km, x.art === 'rad' ? 0 : 1) + ' km';
+let sichtWoche = null;
+
+function pilleEh(x) {
+  const weg = !x.fertig && (x.pause || x.nr < HEUTE);
+  return `<button class="eh${x.fertig ? ' fertig' : ''}${weg ? ' weg' : ''}${x.intensiv ? ' hart' : ''}" data-id="${x.id}" style="--f:${FARBE[x.art]}" aria-label="${SPORT[x.art]}: ${TITEL[x.art + '-' + x.typ]}, ${x.min ? dauer(x.min) : ''}${x.intensiv ? ', intensiv' : ''}${x.fertig ? ', erledigt' : ''}">${ico(x.art)}<span><b>${TITEL[x.art + '-' + x.typ]}</b><span>${x.art === 'rennen' ? '70.3' : x.pause ? 'pausiert' : dauer(x.min) + (x.km ? ' · ' + kmText(x) : '')}</span></span>${x.fertig ? `<i class="ok">${ico('haken')}</i>` : ''}</button>`;
+}
+const spanne = (s, einheit) => `${hms(s[0]).replace(' h', '')} bis ${hms(s[1])}`;
+
+function zeichnePlan() {
+  if (sichtWoche == null || !P.wochen[sichtWoche]) sichtWoche = P.vorbei ? Math.max(0, P.wochen.length - 1) : P.i0;
+  $('#vorgaben').innerHTML = ico('regler') + 'Vorgaben'; $('#laden').innerHTML = ico('laden') + 'Daten aktualisieren';
+  const w = P.w, d = vonNr(P.rennNr), dis = Object.entries(ZIEL.km).map(([a, k]) => `<span class="${a}-c">${ico(a)}<span style="color:var(--tx)">${komma(k, k % 1 ? 1 : 0)} km</span></span>`).join('');
+  // Ziel
+  const tage = P.rennNr - HEUTE, wo = Math.floor(tage / 7), rest = tage % 7;
+  $('#ziel').innerHTML = pk('flagge', ZIEL.name) + `<div class="leise" style="margin-top:5px">${TAGLANG[d.w]}, ${d.t}. ${['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'][d.m]} ${d.j}</div>`
+    + (tage < 0 ? '<div class="cd"><b>Geschafft</b></div>' : tage === 0 ? '<div class="cd"><b>Heute</b></div>' : `<div class="cd"><b>${tage}</b><span>${tage === 1 ? 'Tag' : 'Tage'}</span>${wo ? `<em>${wo} ${wo === 1 ? 'Woche' : 'Wochen'}${rest ? ` und ${rest} ${rest === 1 ? 'Tag' : 'Tage'}` : ''}</em>` : ''}</div>`) + `<div class="di">${dis}</div>`;
+  // Heute
+  const E = P.vorbei ? [] : P.wochen[P.i0].e.filter(x => x.nr === HEUTE), naechste = P.vorbei ? null : P.wochen.slice(P.i0).flatMap(x => x.e).filter(x => x.nr > HEUTE && !x.pause).sort((a, b) => a.nr - b.nr)[0];
+  const AT = { rot: ['#ff5d4d', 'Rot', 'weniger, nichts Intensives'], gelb: ['#F5B93A', 'Gelb', 'höchstens 1 mal intensiv'], 'grün': ['#7fcf8a', 'Grün', 'Training wie geplant'] }[P.ampel];
+  $('#heute').innerHTML = pk('uhr', 'Heute', `${WT[vonNr(HEUTE).w]}, ${kurz(HEUTE)}`)
+    + (AT ? `<div class="amp"><i style="background:${AT[0]};box-shadow:0 0 14px ${AT[0]}"></i><b style="font-weight:500">${AT[1]}, Form ${w.form}</b><span class="leise">${AT[2]}</span></div>` : '<div class="amp leise">Keine Ampel: Es fehlen Trainingsdaten.</div>')
+    + (P.vorbei ? '<div class="nix">Der Plan ist zu Ende. Glückwunsch!</div>' : P.krank ? '<div class="nix">Der Plan pausiert. Er ersetzt keinen ärztlichen Rat.</div>' : E.length ? `<div class="reihe">${E.map(pilleEh).join('')}</div>` : `<div class="nix"><span>Heute ist frei.${naechste ? `<br><span class="leise">Weiter ${naechste.nr === HEUTE + 1 ? 'morgen' : 'am ' + TAGLANG[vonNr(naechste.nr).w]}: ${TITEL[naechste.art + '-' + naechste.typ]}, ${dauer(naechste.min)}</span>` : ''}</span></div>`)
+    + (P.vorbei ? '' : `<button id="krank" class="tipp">${P.krank ? 'Ich bin wieder fit' : 'Ich bin krank oder habe Schmerzen'}</button>`);
+  if ($('#krank')) $('#krank').onclick = krankKlick;
+  // Prognose
+  const G = w.prognose, keine = '<b class="leise" style="font-weight:400">noch keine Daten</b>', z = (a, x) => `<div class="z ${a}-c">${ico(a)}<span style="color:var(--tx)">${SPORT[a]}</span><span style="color:var(--tx);margin-left:auto">${x ? `<b>${spanne(x)}</b>` : keine}</span></div>`;
+  let u; if (G.schwimmen && G.rad && G.lauf) {
+    const ges = [0, 1].map(i => G.schwimmen[i] + G.rad[i] + G.lauf[i] + ZIEL.wechsel[i] * 60), sr = G.schwimmen[1] + G.rad[1] + ZIEL.wechsel[1] * 60, gut = G.schwimmen[1] <= ZIEL.limit.schwimmen * 60 && sr <= ZIEL.limit.schwimmenRad * 60;
+    P.gesamt = ges; u = `<div class="z" style="margin-top:3px"><b style="margin:0">Gesamt</b><b style="color:#ff8145">${spanne(ges)}</b></div><div class="leise" style="line-height:20px">mit 5 bis 10 min Wechsel (Annahme). ${gut ? 'Im' : 'Achtung, nicht sicher im'} Zeitlimit: Schwimmen ${hms(ZIEL.limit.schwimmen * 60)}, mit Rad ${hms(ZIEL.limit.schwimmenRad * 60)}</div>`;
+  } else u = `<div class="leise" style="margin-top:7px;line-height:20px">Gesamtzeit und Vergleich mit den Zeitlimits (Schwimmen ${hms(ZIEL.limit.schwimmen * 60)}, mit Rad ${hms(ZIEL.limit.schwimmenRad * 60)}) kommen, sobald alle drei Zeiten da sind.</div>`;
+  $('#prognose').innerHTML = pk('ziel', 'Prognose', 'Zeitspannen') + '<div style="height:4px"></div>' + z('schwimmen', G.schwimmen) + z('rad', G.rad) + z('lauf', G.lauf) + u;
+  zeichneWoche(); maleWeg();
+  $('#darum').innerHTML = pk('frage', 'Darum dieser Plan') + (P.gruende.length ? P.gruende.map(g => `<div class="g"><b>${g.wert}</b>${g.satz}</div>`).join('') : '<div class="g">Der Wettkampf liegt hinter dir, darum gibt es hier nichts mehr zu steuern.</div>');
+}
+
+function istMinuten(wo) { // tatsächlich trainiert: Aktivitäten der Woche plus von Hand Abgehaktes
+  return summe(P.w.A.filter(a => a.nr >= Math.max(wo.mo, wo.auftakt ? P.startNr ?? wo.mo : wo.mo) && a.nr < wo.mo + 7), a => a.min) + summe(wo.e.filter(x => x.fertig && !x.ist), x => x.min);
+}
+const sollMinuten = wo => summe(wo.e.filter(x => !x.pause), x => x.min);
+
+function zeichneWoche() {
+  const wo = P.wochen[sichtWoche]; if (!wo) { $('#woche').innerHTML = pk('kalender', 'Diese Woche') + '<p>Der Plan ist zu Ende.</p>'; return; }
+  const diese = sichtWoche === P.i0, art = wo.auftakt ? 'Auftakt' : wo.erholung ? 'Erholungswoche' : wo.halten ? 'Umfang gehalten' : '';
+  $('#woche').innerHTML = `<div class="pk"><div class="sym">${ico('kalender')}</div><h2>${diese ? 'Diese Woche' : 'Woche ' + (sichtWoche + 1) + ' von ' + P.wochen.length}</h2><span class="leise" style="white-space:nowrap">${woche(wo.mo)}</span><span class="leise zus" style="white-space:nowrap">${PHASEN[wo.phase]}${art ? ' · ' + art : ''}</span>
+    <div class="stunden"><span class="leise">geplant</span> ${std(sollMinuten(wo))} <span class="leise" style="margin-left:10px">${wo.vergangen ? 'tatsächlich' : 'erledigt'}</span> ${wo.mo <= HEUTE ? std(istMinuten(wo)) : '–'}</div>
+    <button class="pfeil tipp" aria-label="Woche zurück" ${sichtWoche ? '' : 'disabled'}>${ico('links')}</button><button class="pfeil tipp" aria-label="Woche vor" ${sichtWoche < P.wochen.length - 1 ? '' : 'disabled'}>${ico('rechts')}</button></div>
+    <div id="tage">${WT.map((t, i) => { const n = wo.mo + i, e = wo.e.filter(x => x.nr === n).sort((a, b) => (a.zeit ?? 1) - (b.zeit ?? 1)); return `<div class="tagsp${n === HEUTE ? ' jetzt' : ''}"><h3>${t} ${vonNr(n).t}.</h3><div class="li">${e.map(pilleEh).join('') || `<div class="frei">${n < P.startNr ? '–' : 'frei'}</div>`}</div></div>`; }).join('')}</div>`;
+  const [a, b] = $('#woche').querySelectorAll('.pfeil'); a.onclick = () => blaettern(-1); b.onclick = () => blaettern(1);
+}
+function blaettern(k) { sichtWoche = klemm(sichtWoche + k, 0, P.wochen.length - 1); zeichneWoche(); if (document.body.classList.contains('hoch')) einpassen(); }
+
+function maleWeg() {
+  if (!P.wochen.length) { $('#weg').innerHTML = pk('berg', 'Weg nach ' + ZIEL.ort); return; }
+  const B = document.body.classList.contains('hoch') ? 744 : 820, H = 208, o = 52, u = 176, n = P.wochen.length, luft = 9, W2 = B - 54, phasen = [];
+  P.wochen.forEach((x, i) => { const p = phasen.at(-1); if (p && p.art === x.phase) p.bis = i; else phasen.push({ art: x.phase, von: i, bis: i }); });
+  const br = (W2 - luft * (phasen.length - 1)) / n, x0 = i => i * br + luft * phasen.findIndex(p => i <= p.bis), mx = Math.max(...P.wochen.map(x => Math.max(x.soll, x.mo <= HEUTE ? istMinuten(x) : 0)), 60), h = m => (u - o) * m / mx;
+  let s = '', alt = -1;
+  for (const p of phasen) { const a = x0(p.von), e = x0(p.bis) + br, tx = p.art === 'taper'; const lab = p.art === 'spezifisch' ? 'Spezifisch' : tx ? 'Taper' : PHASEN[p.art];
+    s += `<line x1="${a}" x2="${e - 2}" y1="${28}" y2="28" stroke="rgba(255,255,255,.28)" stroke-width="2"/>` + (e - a > (lab.length * 8) || tx ? `<text x="${tx ? (a + e) / 2 : a}" y="18" ${tx ? 'text-anchor="middle"' : ''} fill="rgba(236,230,220,.8)">${lab}</text>` : ''); }
+  P.wochen.forEach((x, i) => {
+    const l = x0(i) + 1.5, b = Math.max(3, br - 4), jetzt = i === P.i0, m = x.vergangen || x.auftakt ? sollMinuten(x) : x.soll, ist = x.mo <= HEUTE ? istMinuten(x) : 0, hh = Math.max(3, h(m)), al = { grundlage: .30, aufbau: .42, spezifisch: .56, taper: .42 }[x.phase] * (x.erholung ? .55 : 1);
+    s += `<rect x="${l}" y="${u - hh}" width="${b}" height="${hh}" rx="${Math.min(5, b / 2)}" fill="${jetzt ? '#F26A2E' : `rgba(244,232,214,${al})`}" ${jetzt ? 'style="filter:drop-shadow(0 0 8px #F26A2E)"' : ''}><title>${woche(x.mo)}: ${std(m)}</title></rect>`;
+    if (x.vergangen && ist) s += `<rect x="${l + b * .25}" y="${u - h(ist)}" width="${b / 2}" height="${h(ist)}" rx="2" fill="#F26A2E"/>`;
+    const d = vonNr(x.mo + 6); if (d.m !== alt && d.t <= 7) { if (l + 28 < W2) s += `<text x="${l}" y="${u + 21}" fill="rgba(236,230,220,.72)">${MO[d.m]}</text>`; alt = d.m; }
+  });
+  const top = P.wochen.reduce((a, x, i) => x.soll > P.wochen[a].soll ? i : a, 0);
+  s += `<text x="${x0(top) + br / 2}" y="${u - h(P.wochen[top].soll) - 5}" text-anchor="middle" fill="#F4F1EC">${std(P.wochen[top].soll)}</text>`;
+  for (let i = 0; i < 16; i++) for (const k of [0, 1]) s += `<rect x="${W2 + 12 + k * 7}" y="${o - 8 + i * 8.6}" width="7" height="8.6" fill="${(i + k) % 2 ? '#F4F1EC' : 'rgba(244,241,236,.12)'}"/>`;
+  s += `<text x="${B}" y="${u + 21}" text-anchor="end" fill="#ff8145">${vonNr(P.rennNr).t}. ${MO[vonNr(P.rennNr).m]}</text>`;
+  $('#weg').innerHTML = pk('berg', 'Weg nach ' + ZIEL.ort, P.vorbei ? 'Geschafft' : 'Stunden pro Woche') + `<svg style="margin-top:4px;overflow:visible" width="${B}" height="${H}" font-size="16" role="img" aria-label="Alle ${n} Wochen bis zum Wettkampf, stärkste Woche ${std(P.wochen[top].soll)}">${s}</svg>`;
+}
+
+/* Glas-Karte */
+let vorher = null;
+function oeffne(html, farbe = 'var(--or)') {
+  const b = $('#blatt'); vorher ??= document.activeElement; b.style.setProperty('--f', farbe);
+  b.innerHTML = `<button id="zu" aria-label="Schließen">${ico('zu')}</button><div class="in" style="max-height:var(--mh)">${html}</div>`; $('#ebene').hidden = false; $('#zu').onclick = schliesse; b.focus({ preventScroll: true });
+}
+function schliesse() { $('#ebene').hidden = true; vorher?.focus?.({ preventScroll: true }); vorher = null; }
+$('#ebene').onclick = e => { if (e.target.id === 'ebene') schliesse(); };
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#ebene').hidden) schliesse(); });
+
+function zeigeEinheit(id) {
+  const wo = P.wochen.find(w => w.e.some(x => x.id === id)), x = wo?.e.find(x => x.id === id); if (!x) return;
+  const D = details(x, P, wo), rennen = x.art === 'rennen', kann = !wo.vergangen && !rennen && !x.pause;
+  const hartNeben = wo.e.some(y => y !== x && y.intensiv && x.intensiv && nachbar(vonNr(y.nr).w, vonNr(x.nr).w)) || (x.intensiv && wo.e.some(y => y !== x && y.intensiv && y.nr === x.nr));
+  oeffne(`<div class="kopf"><div class="sym">${ico(x.art)}</div><div><h2>${TITEL[x.art + '-' + x.typ]}</h2><div class="leise">${SPORT[x.art]} · ${TAGLANG[vonNr(x.nr).w]}, ${kurz(x.nr)}${x.zeit != null && !rennen ? ', ' + ZEITEN[x.zeit] : ''}</div></div></div>
+    ${rennen ? '' : `<div style="font-size:21px;margin-top:8px">${dauer(x.min)}${x.km ? ` <span class="leise">· etwa ${kmText(x)}</span>` : ''}${x.intensiv ? ' <span style="color:#ffa277">· intensiv</span>' : ''}</div>`}
+    <h3>Aufbau</h3><ol>${D.aufbau.map(a => `<li>${a}</li>`).join('')}</ol><h3>Zielbereich</h3><p>${D.ziel}</p><h3>Warum heute</h3><p>${D.warum}</p>
+    ${D.hinweise.length ? `<h3>Hinweis</h3>${D.hinweise.map(h => `<p>${h}</p>`).join('')}` : ''}
+    ${kann ? `<h3>Tag in dieser Woche</h3><div class="wahl">${WT.map((t, i) => `<button data-tag="${i}" class="${vonNr(x.nr).w === i ? 'an' : ''}" ${wo.mo + i < HEUTE ? 'disabled' : ''}>${t}</button>`).join('')}</div>${hartNeben ? '<p style="color:var(--am);margin-top:6px">Damit liegen zwei intensive Einheiten zu dicht beieinander. Besser ist ein Tag Abstand.</p>' : ''}` : ''}
+    ${x.pause || rennen ? '' : `<button class="haupt" id="abhaken">${x.fertig ? 'Haken entfernen' : 'Als erledigt abhaken'}</button>`}`, FARBE[x.art]);
+  const neu = () => { planNeu(); speichere(); zeichnePlan(); einpassen(); };
+  if ($('#abhaken')) $('#abhaken').onclick = () => { const an = !x.fertig; if (an === !!x.ist) delete Z.haken[id]; else Z.haken[id] = an; neu(); schliesse(); };
+  $('#blatt').querySelectorAll('[data-tag]').forEach(b => b.onclick = () => { const t = +b.dataset.tag; if (t === x.tag) delete Z.verschoben[id]; else Z.verschoben[id] = t; neu(); zeigeEinheit(id); });
+}
+$('#buehne').addEventListener('click', e => { const b = e.target.closest('.eh'); if (b) zeigeEinheit(b.dataset.id); });
+
+function zeigeVorgaben(oben = 0) {
+  const V = Z.vorgaben, an = k => Z.geaendert[k] ? '' : '<em>Annahme</em>', tag = (k, t) => `<div class="zeile"><span>${t}</span>${an(k)}</div><div class="wahl" data-k="${k}">${WT.map((x, i) => `<button data-v="${i}" class="${V[k] === i ? 'an' : ''}">${x}</button>`).join('')}</div>`;
+  const stufe = (k, t, w) => `<div class="zeile"><span>${t}<br>${an(k)}</span><div class="stufe" data-s="${k}"><button data-d="-1" aria-label="weniger">−</button><b>${w}</b><button data-d="1" aria-label="mehr">+</button></div></div>`;
+  const punkte = a => `<ol>${a.map(x => `<li>${x}</li>`).join('')}</ol>`;
+  const feste = [`Wechselzeiten zusammen ${ZIEL.wechsel[0]} bis ${ZIEL.wechsel[1]} Minuten.`, `Zeitlimits nach dem Stand von ${ZIEL.limitStand}.`, `„Locker“ heißt im Pulsvergleich: Ø-Puls bis 80 % deines höchsten Pulses.`, 'Unter 80 % erledigten Minuten geht der Umfang vom tatsächlichen Stand weiter.', 'Die Anteile der Sportarten wandern in den ersten 4 Wochen vom Startwert zum Richtwert 20, 48 und 32 %.'];
+  oeffne(`<h2 style="line-height:44px">Vorgaben</h2>${stufe('std', 'Höchstens Stunden pro Woche', V.std + ' h')}${stufe('tage', 'Trainingstage pro Woche', V.tage)}${tag('rad', 'Lange Radeinheit')}${tag('lauf', 'Langer Lauf')}${tag('ruhe', 'Ruhetag')}
+    ${P.weg?.length ? `<p style="color:var(--am);margin-top:12px">Mit diesen Vorgaben ist kein Platz für ${P.weg.join(', ').replace(/, ([^,]*)$/, ' und $1')}.</p>` : ''}
+    <h3>Deine Daten auf diesem Gerät</h3><p class="leise">${eigene ? `Stand: letzte Aktivität vom ${kurz(isoNr(quelle.akt.at(-1).d))} ${quelle.akt.at(-1).d.slice(0, 4)}. ` : 'Zurzeit siehst du Beispieldaten. '}${speicherOk ? 'Alles bleibt in diesem Browser.' : 'Hier lässt sich nichts speichern, sichere deshalb als Datei.'}</p>
+    <div class="zwei"><button id="sichern">Sichern</button><button id="wieder">Wiederherstellen</button></div>
+    <h3>Annahmen im Plan</h3>${punkte([...P.w.annahmen, ...feste])}${P.w.fehlt.length ? `<h3>Was gerade fehlt</h3>${punkte(P.w.fehlt)}` : ''}<p class="leise" style="margin-top:12px">Der Plan ersetzt keinen ärztlichen Rat.</p>`);
+  const inn = $('#blatt .in'); inn.scrollTop = oben;
+  const neu = k => { Z.geaendert[k] = true; planNeu(); speichere(); zeichnePlan(); einpassen(); zeigeVorgaben(inn.scrollTop); };
+  $('#blatt').querySelectorAll('[data-s] button').forEach(b => b.onclick = () => { const k = b.parentNode.dataset.s, v = klemm(V[k] + +b.dataset.d, 4, k === 'std' ? 20 : 6); V[k] = v; neu(k); });
+  $('#blatt').querySelectorAll('[data-k] button').forEach(b => b.onclick = () => { const k = b.parentNode.dataset.k, v = +b.dataset.v, a = ['rad', 'lauf', 'ruhe'].find(x => x !== k && V[x] === v); if (a) { V[a] = V[k]; Z.geaendert[a] = true; } V[k] = v; neu(k); }); // belegter Tag: beide tauschen
+  $('#sichern').onclick = sichern; $('#wieder').onclick = () => $('#sicherung').click();
+}
+$('#vorgaben').onclick = () => zeigeVorgaben();
+
+function krankKlick() {
+  const neu = () => { planNeu(); speichere(); zeichnePlan(); einpassen(); };
+  if (P.krank) { if (Z.krank.von >= HEUTE) Z.krank = null; else Z.krank.bis = HEUTE; neu(); melde('Schön, dass du wieder da bist. Die nächsten 7 Tage laufen mit halbem Umfang.'); if (!Z.krank) melde('Die Pause ist zurückgenommen.'); return; }
+  oeffne(`<h2 style="line-height:44px">Plan pausieren?</h2><p>Ab heute pausieren alle Einheiten. Wenn du wieder fit bist, beginnt der Plan eine Woche lang mit halbem Umfang und ohne Intensives. Verpasstes wird nicht nachgeholt.</p><p style="margin-top:12px;color:#ffb28c">Der Plan ersetzt keinen ärztlichen Rat. Bei Fieber, Brustschmerzen oder anhaltenden Beschwerden geh bitte zu einer Ärztin oder einem Arzt.</p><button class="haupt" id="pausiere">Plan pausieren</button>`);
+  $('#pausiere').onclick = () => { Z.krank = { von: HEUTE, bis: null }; neu(); schliesse(); };
+}
+
+/* Daten aktualisieren, sichern, wiederherstellen */
+$('#laden').onclick = () => $('#export').click();
+$('#export').onchange = async e => {
+  const F = [...e.target.files]; e.target.value = ''; if (!F.length) return;
+  try {
+    let neu = []; for (const f of F) for (const t of /\.zip$/i.test(f.name) || /zip/.test(f.type) ? await csvAusZip(await f.arrayBuffer()) : [await f.text()]) neu = vereine(neu, liesDatei(t));
+    if (!neu.length) throw new Error('keine Aktivitäten gefunden');
+    const vor = eigene ? quelle.akt.length : 0; Z.akt = vereine(Z.akt || [], neu); rechneAlles(); sichtWoche = null; zeichne(); speichere();
+    if (speicherOk) melde(`${neu.length} Aktivitäten gelesen, ${Math.max(0, quelle.akt.length - vor)} neu. Dashboard und Plan sind aktualisiert.`);
+  } catch (x) { melde('Die Datei passt nicht: ' + x.message + '. Erwartet wird ein CSV- oder Zip-Export von Garmin, Strava oder WHOOP.'); }
+};
+function sichern() {
+  let foto = null; try { foto = localStorage.getItem('training-os-foto'); } catch { }
+  const b = new Blob([JSON.stringify({ app: 'training-os', ...Z, akt: eigene ? quelle.akt : null, name: quelle.name || null, foto })], { type: 'application/json' }), a = document.createElement('a'), d = vonNr(HEUTE);
+  a.href = URL.createObjectURL(b); a.download = `Training-OS-Sicherung-${d.j}-${String(d.m + 1).padStart(2, '0')}-${String(d.t).padStart(2, '0')}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+$('#sicherung').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const x = JSON.parse(await f.text()), z = x.app === 'training-os' && pruefeZustand(x); if (!z) throw 0;
+    Z = z; if (typeof x.foto === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x.foto)) zeigeFoto(x.foto, true);
+    rechneAlles(); sichtWoche = null; zeichne(); speichere(); schliesse(); if (speicherOk) melde('Wiederhergestellt.');
+  } catch { melde('Das ist keine Sicherung aus dieser App.'); }
+};
+
+function zeigeAnsicht(plan) {
+  planAn = plan; document.body.classList.toggle('plan', plan); $('#ansichtname').textContent = plan ? 'Trainingsplan' : 'Dashboard';
+  document.querySelectorAll('button.nav').forEach((b, i) => { const an = (i === 1) === plan; b.classList.toggle('an', an); b.classList.toggle('glas', !an); b.setAttribute('aria-current', an ? 'page' : 'false'); });
+  rahmen(); $('#rolle').scrollTop = 0; einpassen();
+}
+if (!speicherOk) melde('Hier lässt sich nichts speichern. Die App läuft weiter, vergisst aber beim Schließen deine Änderungen.');
+
+zeichne(); speichere();
+if (!RUHIG) {
+  const lauf = ms => {
+    requestAnimationFrame(lauf); if (document.hidden) return;
+    t0 ??= ms; const t = (ms - t0) / 1000;
+    if (!fertig) { const q = klemm((t - .4) / 1.4, 0, 1), k = 1 - (1 - q) ** 3; zahlen.forEach(o => o.e.textContent = q < 1 ? o.f(o.z * k) : o.ende); fertig = q >= 1; }
+    if (planAn) return; // nur die sichtbare Ansicht wird animiert
+    const p = klemm(t / 2, 0, 1), flug = 1 - (1 - p) ** 3; malen.forEach(f => f(t, flug));
+  };
+  requestAnimationFrame(lauf);
+}
+// Neuer Tag, während die App offen war: neu rechnen
+document.addEventListener('visibilitychange', () => { const d = new Date(), n = tagnr(d.getFullYear(), d.getMonth(), d.getDate()); if (!document.hidden && n !== HEUTE) { HEUTE = n; rechneAlles(); zeichne(); speichere(); } });
+</script>
+</body>
+</html>

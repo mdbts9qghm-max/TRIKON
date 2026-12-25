@@ -3,11 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0806">
 <title>Training OS</title>
 <style>
 :root{--or:#F26A2E;--am:#F5B93A;--tx:#F4F1EC;--mu:rgba(236,230,220,.56);--li:rgba(236,230,220,.14)}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;overflow:hidden;background:#0a0806;color:var(--tx);
+html,body{height:100%;height:100dvh;overflow:hidden;touch-action:manipulation;-webkit-text-size-adjust:100%;background:#0a0806;color:var(--tx);
   font-family:-apple-system,"SF Pro Display","SF Pro Text",system-ui,sans-serif;font-weight:400;-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 canvas,svg{display:block}
@@ -52,6 +56,7 @@ canvas,svg{display:block}
 #marke{left:90px;top:29px;font-size:18px;font-weight:600;line-height:23px;letter-spacing:-.2px}
 #marke span{display:block;font-size:13px;font-weight:400;color:var(--mu);line-height:18px}
 .rund{width:52px;height:52px;border-radius:50%;display:grid;place-items:center}
+.nav{left:25px;top:calc(104px + var(--i)*60px)}
 .nav.an{background:#fff;color:#1b1510;-webkit-backdrop-filter:none;backdrop-filter:none}
 #gruss{left:370px;width:700px;top:24px;text-align:center;font-size:26px;font-weight:500;line-height:32px;letter-spacing:-.3px}
 #frage{left:370px;width:700px;top:58px;text-align:center;font-size:40px;font-weight:300;line-height:50px;letter-spacing:-.8px}
@@ -94,43 +99,179 @@ canvas,svg{display:block}
 .strich{transform-box:fill-box;transform-origin:center}
 
 /* Einfahren */
-.ein{animation:ein .8s cubic-bezier(.16,.8,.3,1) both;animation-delay:calc(var(--n,0)*70ms)}
+.ein{animation:ein .8s cubic-bezier(.16,.8,.3,1) backwards;animation-delay:calc(var(--n,0)*70ms)}
 @keyframes ein{from{opacity:0;transform:translateY(18px)}}
-@media (prefers-reduced-motion:reduce){.ein,#frage i{animation:none}#foto{transition:none}}
+
+/* Zwei Ansichten, 0,4 s Überblendung. Deckkraft liegt auf den Karten selbst, damit das Glas dabei erhalten bleibt */
+.d,.p{transition:opacity .4s,visibility 0s}
+body:not(.plan) .p,body.plan .d{opacity:0!important;visibility:hidden;transition:opacity .4s,visibility 0s .4s}
+#rolle{position:fixed;inset:0;height:100dvh;overflow:hidden}
+#mass{position:fixed;left:0;top:0;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.tipp{position:relative}
+.tipp::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,60px);height:max(100%,60px);transform:translate(-50%,-50%)}
+button.nav::after{content:"";position:absolute;inset:-4px}
+#leiste{pointer-events:none}
+
+/* Plan-Ansicht: kein Text unter 16 px */
+.karte.p>*{position:static}
+.karte.p{padding:16px 20px;font-size:16px;line-height:22px}
+body.plan #marke span{font-size:16px;line-height:20px}
+body.plan #ich{font-size:16px}
+.pk{display:flex;align-items:center;gap:13px;height:47px;margin-left:-4px}
+.pk .sym{flex:none}
+.pk h2{font-size:20px;font-weight:500;letter-spacing:-.2px;white-space:nowrap}
+.pk .re{margin-left:auto;color:var(--mu2);white-space:nowrap}
+:root{--mu2:rgba(236,230,220,.72)}
+.p .leise,#ebene .leise{color:var(--mu2)}
+#ziel{left:100px;top:150px;width:420px;height:240px}
+#heute{left:540px;top:150px;width:420px;height:240px}
+#prognose{left:980px;top:150px;width:435px;height:240px}
+#woche{left:100px;top:410px;width:1315px;height:330px}
+#weg{left:100px;top:760px;width:860px;height:295px}
+#darum{left:980px;top:760px;width:435px;height:295px}
+#werkzeug{right:25px;top:86px;display:flex;gap:12px}
+#werkzeug .pille,.gross{height:44px;border-radius:22px;padding:0 18px;font-size:16px}
+#werkzeug .pille .ico{width:18px;height:18px}
+#ziel .cd{display:flex;align-items:baseline;gap:10px;color:#ff8145;margin-top:9px}
+#ziel .cd b{font-size:56px;line-height:60px;font-weight:500;letter-spacing:-2px;font-variant-numeric:tabular-nums}
+#ziel .cd span{font-size:20px}
+#ziel .cd em{margin-left:auto;font-style:normal;color:var(--tx)}
+#ziel .di{display:flex;justify-content:space-between;margin-top:9px}
+.di span{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.di .ico{width:20px;height:20px}
+.amp{display:flex;align-items:center;gap:10px;margin:7px 0 8px;white-space:nowrap}
+.amp i{width:14px;height:14px;border-radius:50%;flex:none}
+.lauf-c{color:#F26A2E}.rad-c{color:#F5B93A}.schwimmen-c{color:#96AACD}.kraft-c{color:rgba(244,241,236,.72)}.rennen-c{color:#fff}
+.eh{position:relative;display:flex;align-items:center;gap:9px;width:100%;height:64px;flex:none;padding:0 10px;border-radius:18px;background:rgba(255,255,255,.075);text-align:left;font-size:16px;line-height:20px;overflow:hidden;color:var(--tx)}
+.eh::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:2px;background:var(--f)}
+.eh .ico{color:var(--f);width:24px;height:24px;flex:none}
+.eh b{display:block;font-weight:500;letter-spacing:-.2px;white-space:nowrap}
+.eh span span{color:var(--mu2);white-space:nowrap}
+.eh .ok{position:absolute;right:7px;top:7px;width:18px;height:18px;border-radius:50%;background:#fff;color:#1b1510;display:grid;place-items:center}
+.eh .ok .ico{width:12px;height:12px;stroke-width:3;color:#1b1510}
+.eh.fertig{background:rgba(255,255,255,.16)}
+.eh.weg{opacity:.5}
+.eh.hart b::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--or);margin-left:6px;vertical-align:2px}
+#heute .eh{width:auto;flex:1;min-width:0}
+#heute .reihe{display:flex;gap:8px;height:64px;align-items:stretch}
+#heute .nix{display:flex;align-items:center;height:64px}
+#krank{display:flex;align-items:center;justify-content:center;width:100%;height:40px;margin-top:9px;border-radius:20px;background:rgba(255,255,255,.09);font-size:16px}
+#prognose .z{display:flex;align-items:center;gap:10px;height:29px;white-space:nowrap}
+#prognose .z .ico{width:20px;height:20px}
+#prognose .z b{margin-left:auto;font-weight:500;font-variant-numeric:tabular-nums}
+#woche .pfeil{width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.1);display:grid;place-items:center;flex:none}
+#woche .pfeil:disabled{opacity:.3}
+#woche .stunden{margin-left:auto;text-align:right;white-space:nowrap}
+#tage{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:8px}
+.tagsp{border-radius:16px;padding:0 0 4px}
+.tagsp h3{font-size:16px;font-weight:500;text-align:center;line-height:28px;color:var(--mu2)}
+.tagsp.jetzt h3{color:#ff8145}
+.tagsp .li{display:flex;flex-direction:column;gap:6px;height:204px;overflow-y:auto;scrollbar-width:none}
+.tagsp .li .eh{flex:1 1 64px;min-height:64px;max-height:99px}
+.tagsp .frei{height:99px;display:grid;place-items:center;color:var(--mu2);border-radius:18px;border:1px dashed rgba(255,255,255,.13)}
+#darum .g{margin-top:7px}
+#darum .g b{display:block;font-weight:600;color:#ffb28c}
+#darum .g{line-height:20px}
+
+/* Hochformat: Plan-Karten untereinander und scrollbar */
+body.plan.hoch #rolle{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+body.plan.hoch #buehne{width:834px;height:auto;padding:266px 25px 40px;overflow:hidden}
+body.plan.hoch #buehne>.karte.p{position:relative;left:0;top:0;width:784px;height:auto;margin-bottom:20px;min-height:0}
+body.hoch.plan .bg{inset:0}
+body.hoch.plan #licht{background:radial-gradient(620px 430px at 50% 190px,rgba(230,140,60,.20),transparent 72%),radial-gradient(800px 700px at 50% 900px,rgba(122,70,32,.30),transparent 72%),#0a0806}
+body.hoch.plan #vignette{background:linear-gradient(90deg,rgba(3,2,1,.45),transparent 18%,transparent 82%,rgba(3,2,1,.45))}
+body.hoch.plan #foto{width:834px;height:900px}
+body.hoch.plan #gruss{left:67px;top:92px}body.hoch.plan #frage{left:67px;top:126px}
+body.hoch.plan #woche .pk{height:auto;flex-wrap:wrap}
+body.hoch.plan #woche .pfeil{order:1}
+body.hoch.plan #woche .stunden{order:2;margin-left:0}
+body.hoch.plan #woche .zus{order:2;flex:1 0 45%;margin-left:4px}
+body.hoch.plan #woche .stunden+.pfeil{margin-left:auto}
+body.hoch.plan .nav{left:calc(25px + var(--i)*60px);top:188px}
+body.hoch.plan #werkzeug{top:192px}
+body.hoch.plan #tage{display:block}
+body.hoch.plan .tagsp{display:flex;align-items:center;gap:8px;padding:0;margin-bottom:6px}
+body.hoch.plan .tagsp h3{width:76px;text-align:left}
+body.hoch.plan .tagsp .li{flex:1;flex-direction:row;height:auto;flex-wrap:wrap;overflow:visible}
+body.hoch.plan .tagsp .li .eh{flex:1 1 200px}
+body.hoch.plan .tagsp .frei{flex:1;height:64px}
+
+/* Glas-Karte über der Bühne */
+#ebene{position:fixed;inset:0;height:100dvh;z-index:5;background:rgba(5,4,3,.55);overflow:hidden}
+#blatt{position:absolute;left:50%;top:50%;width:660px;border-radius:28px;padding:22px 26px 26px;font-size:17px;line-height:24px;background:linear-gradient(160deg,rgba(82,78,63,.90),rgba(42,40,31,.94))}
+#blatt .in{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;margin:0 -10px;padding:0 10px}
+#blatt .sym{position:static;color:var(--f)}
+#blatt h2{font-size:23px;font-weight:500;letter-spacing:-.3px;line-height:28px}
+#blatt h3{font-size:16px;font-weight:600;color:#ffb28c;margin:14px 0 3px}
+#blatt .kopf{display:flex;align-items:center;gap:14px;margin-bottom:6px;padding-right:62px}
+#zu{position:absolute;right:16px;top:14px;width:60px;height:60px;display:grid;place-items:center;border-radius:50%;z-index:1}
+#blatt ol{list-style:none}#blatt li{padding:2px 0 2px 18px;position:relative}
+#blatt li::before{content:"";position:absolute;left:2px;top:11px;width:6px;height:6px;border-radius:50%;background:var(--f,var(--or))}
+.wahl{display:flex;gap:7px;margin-top:5px}
+.wahl button{flex:1;height:60px;border-radius:16px;background:rgba(255,255,255,.09);font-size:16px}
+.wahl button.an{background:#fff;color:#1b1510;font-weight:500}
+.wahl button:disabled{opacity:.3}
+.haupt{height:60px;width:100%;border-radius:20px;background:linear-gradient(150deg,#ff8a4c,#d9531c);color:#fff;font-size:18px;font-weight:600;margin-top:16px}
+.zwei{display:flex;gap:10px;margin-top:10px}
+.zwei button{flex:1;height:60px;border-radius:20px;background:rgba(255,255,255,.12);font-size:17px}
+.zeile{display:flex;align-items:center;justify-content:space-between;margin-top:14px}
+.zeile em{font-style:normal;color:var(--am);font-size:16px}
+.stufe{display:flex;align-items:center;gap:6px}
+.stufe button{width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.1);display:grid;place-items:center;font-size:26px}
+.stufe b{min-width:92px;text-align:center;font-size:21px;font-weight:500}
+#meldung{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;max-width:min(90vw,640px);padding:13px 20px;border-radius:20px;font-size:16px;line-height:22px;background:rgba(48,44,34,.96);box-shadow:0 12px 40px rgba(0,0,0,.5)}
+button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.ein,#frage i{animation:none}#foto,.d,.p{transition:none!important}}
 </style>
 </head>
 <body>
-<div id="buehne">
+<div id="mass"></div>
+<div id="rolle"><div id="buehne">
   <div class="bg" id="licht"></div>
   <div id="foto"></div>
   <div class="bg" id="vignette"></div>
   <div class="bg" id="korn"></div>
 
-  <canvas id="galaxie" role="img" aria-label="Run Galaxy: jeder Lauf als Stern nach Tempo, Puls und Datum"></canvas>
+  <canvas id="galaxie" class="d" role="img" aria-label="Run Galaxy: jeder Lauf als Stern nach Tempo, Puls und Datum"></canvas>
 
   <div id="signet" class="ein" aria-hidden="true">f</div>
-  <div id="marke" class="ein">Training OS<span>Dashboard</span></div>
+  <div id="marke" class="ein">Training OS<span id="ansichtname">Dashboard</span></div>
   <div id="beispiel" class="ein" hidden>Beispieldaten</div>
   <h1 id="gruss" class="ein" style="--n:1"></h1>
   <div id="frage" class="ein" style="--n:2">Wie läuft es heute?<i></i></div>
   <div id="ich" class="ein" style="--n:2"></div>
-  <div id="etikett" class="glas ein" style="--n:4"></div>
-  <div id="tip" class="glas" hidden></div>
-  <div id="leiste" class="ein" style="--n:4" aria-hidden="true"></div>
-  <div id="hinweis" role="status"></div>
-  <div id="fotoleiste" class="ein" style="--n:5">
-    <button id="fotoweg" class="pille glas" hidden>Foto entfernen</button>
-    <button id="fotowahl" class="pille glas"></button>
+  <div id="etikett" class="glas ein d" style="--n:4"></div>
+  <div id="tip" class="glas d" hidden></div>
+  <div id="leiste" class="ein d" style="--n:4" aria-hidden="true"></div>
+  <div id="hinweis" class="d" role="status"></div>
+  <div id="fotoleiste" class="ein d" style="--n:5">
+    <button id="fotoweg" class="pille glas tipp" hidden>Foto entfernen</button>
+    <button id="fotowahl" class="pille glas tipp"></button>
     <input id="datei" type="file" accept="image/*" hidden>
   </div>
 
-  <section id="aktiv"  class="karte glas ein" style="left:25px;top:525px;width:341px;height:243px;--n:5"></section>
-  <section id="dna"    class="karte glas ein" style="left:375px;top:525px;width:341px;height:243px;--n:6"></section>
-  <section id="puls"   class="karte glas ein" style="left:725px;top:525px;width:341px;height:243px;--n:7"></section>
-  <section id="geist"  class="karte glas ein" style="left:1075px;top:525px;width:340px;height:530px;--n:8"></section>
-  <section id="welle"  class="karte glas ein" style="left:25px;top:777px;width:516px;height:278px;--n:8"></section>
-  <section id="form"   class="karte glas ein" style="left:550px;top:777px;width:516px;height:278px;--n:9"></section>
-</div>
+  <section id="aktiv"  class="karte glas ein d" style="left:25px;top:525px;width:341px;height:243px;--n:5"></section>
+  <section id="dna"    class="karte glas ein d" style="left:375px;top:525px;width:341px;height:243px;--n:6"></section>
+  <section id="puls"   class="karte glas ein d" style="left:725px;top:525px;width:341px;height:243px;--n:7"></section>
+  <section id="geist"  class="karte glas ein d" style="left:1075px;top:525px;width:340px;height:530px;--n:8"></section>
+  <section id="welle"  class="karte glas ein d" style="left:25px;top:777px;width:516px;height:278px;--n:8"></section>
+  <section id="form"   class="karte glas ein d" style="left:550px;top:777px;width:516px;height:278px;--n:9"></section>
+
+  <div id="werkzeug" class="p">
+    <button id="vorgaben" class="pille glas tipp"></button>
+    <button id="laden" class="pille glas tipp"></button>
+  </div>
+  <section id="ziel" class="karte glas p"></section>
+  <section id="heute" class="karte glas p"></section>
+  <section id="prognose" class="karte glas p"></section>
+  <section id="woche" class="karte glas p"></section>
+  <section id="weg" class="karte glas p"></section>
+  <section id="darum" class="karte glas p"></section>
+</div></div>
+<div id="ebene" hidden><div id="blatt" class="glas" role="dialog" aria-modal="true" tabindex="-1"></div></div>
+<div id="meldung" role="status" hidden></div>
+<input id="export" type="file" accept=".csv,.zip,text/csv,application/zip" multiple hidden>
+<input id="sicherung" type="file" accept=".json,application/json" hidden>
 
 <script>
 'use strict';
@@ -168,10 +309,23 @@ function beispiel(heute) {
     const h = [7, 8, 12, 17, 18, 19][Math.floor(r() * 6)];
     akt.push({ d: `${d.j}-${String(d.m + 1).padStart(2, '0')}-${String(d.t).padStart(2, '0')}T${String(h).padStart(2, '0')}:15`, art: 'lauf', km: +km.toFixed(2), s: Math.round(km * p), hr, mx: hr + 17, p });
   }
-  return { name: null, akt };
+  const wann = (n, anz, i) => { const d = vonNr(start + Math.floor((i + r()) / anz * n)); return `${d.j}-${String(d.m + 1).padStart(2, '0')}-${String(d.t).padStart(2, '0')}T`; };
+  for (let i = 0; i < 80; i++) { const v = 25 + 2 * normal(r), min = 50 + 90 * r() * r() + 20 * r(); akt.push({ d: wann(n, 80, i) + '17:30', art: 'rad', km: +(v * min / 60).toFixed(2), s: Math.round(min * 60), hr: Math.round(136 + 6 * normal(r)), mx: 165 }); }
+  for (let i = 0; i < 60; i++) { const km = Math.round((1.2 + 1.3 * r()) * 20) / 20; akt.push({ d: wann(n, 60, i) + '07:00', art: 'schwimmen', km, s: Math.round(km * 10 * (132 + 6 * normal(r))), hr: Math.round(128 + 5 * normal(r)), mx: 150 }); }
+  return { name: null, akt: akt.sort((a, b) => a.d < b.d ? -1 : 1) };
 }
 
 /* ---------- Teil 2: Rechnen ---------- */
+function formkurve(E, heute) {
+  const proTag = new Map(); let von = heute; E.forEach(l => { proTag.set(l.nr, (proTag.get(l.nr) || 0) + l.last); von = Math.min(von, l.nr); });
+  let f = 0, e = 0; const reihe = [];
+  for (let n = von; n <= heute; n++) {
+    const x = proTag.get(n) || 0; f += (x - f) / 42; e += (x - e) / 7;
+    reihe.push({ n, f, e });
+  }
+  return reihe;
+}
+const skala100 = form => Math.round(klemm((form + 30) / 40 * 100, 0, 100));
 function rechne(akt, heute) {
   const L = akt.filter(a => a.art === 'lauf' && a.s > 0).map(a => {
     const nr = tagnr(+a.d.slice(0, 4), +a.d.slice(5, 7) - 1, +a.d.slice(8, 10)), min = a.s / 60;
@@ -205,12 +359,7 @@ function rechne(akt, heute) {
   else R.geist = { jetzt, frueher, vorsprung: Math.round(frueher.s) - Math.round(jetzt.s) };
 
   // 2.3 Performance DNA: tägliche Glättung über 42 und 7 Tage ab dem ersten Lauf
-  const proTag = new Map(); L.forEach(l => proTag.set(l.nr, (proTag.get(l.nr) || 0) + l.last));
-  let f = 0, e = 0; const reihe = [];
-  for (let n = L[0].nr; n <= heute; n++) {
-    const x = proTag.get(n) || 0; f += (x - f) / 42; e += (x - e) / 7;
-    reihe.push({ n, f, e });
-  }
+  const reihe = formkurve(L, heute);
   const letzte = reihe.at(-1), vor4 = reihe.find(x => x.n === heute - 28);
   R.dna = { reihe: reihe.filter(x => x.n > heute - 84), form: letzte.f - letzte.e, delta: vor4 ? letzte.f - vor4.f : null, voll: L[0].nr <= heute - 84 };
 
@@ -238,32 +387,87 @@ function rechne(akt, heute) {
 
   // 2.7 Form-Welle
   const Q = L.filter(l => l.nr > heute - 84);
-  const skala = Math.round(klemm((R.dna.form + 30) / 40 * 100, 0, 100));
+  const skala = skala100(R.dna.form);
   R.form = { skala, wort: skala < 25 ? 'erschöpft' : skala < 50 ? 'belastet' : skala < 75 ? 'bereit' : 'ausgeruht', km: summe(Q, l => l.km || 0) / 12, n: Q.length / 12 };
   return R;
 }
 
 const JETZT = new Date();
-const HEUTE = tagnr(JETZT.getFullYear(), JETZT.getMonth(), JETZT.getDate());
-const quelle = DATEN || beispiel(HEUTE);
-const W = window.WERTE = rechne(quelle.akt, HEUTE);
+let HEUTE = tagnr(JETZT.getFullYear(), JETZT.getMonth(), JETZT.getDate());
+/*PARSE.JS*/
+/*PLAN.JS*/
+
+/* ---------- Teil 7.4: Speichern, nur in diesem Browser ---------- */
+const LAGER = 'training-os';
+const leerZustand = () => ({ v: 1, name: null, akt: null, vorgaben: { ...VORGABEN }, geaendert: {}, haken: {}, verschoben: {}, krank: null, start: null, wochen: [] });
+let speicherOk = true, Z = leerZustand();
+const istTag = x => Number.isInteger(x) && x >= 0 && x <= 6;
+// Prüft alles, was aus Speicher oder Sicherungsdatei kommt
+function pruefeZustand(x) {
+  const n = leerZustand(); if (!x || typeof x !== 'object' || x.v !== 1) return null;
+  const zahlOk = v => v == null || Number.isFinite(v), obj = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {};
+  if (typeof x.name === 'string') n.name = x.name.slice(0, 40);
+  if (Array.isArray(x.akt)) n.akt = x.akt.filter(a => a && /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(a.d) && ['lauf', 'rad', 'schwimmen', 'kraft', 'andere'].includes(a.art) && [a.km, a.s, a.hr, a.mx, a.p].every(zahlOk))
+    .map(a => ({ d: a.d, art: a.art, km: a.km ?? null, s: a.s ?? null, hr: a.hr ?? null, mx: a.mx ?? null, ...(a.p ? { p: a.p } : {}), ...(a.q === 'w' ? { q: 'w' } : {}) }));
+  const V = obj(x.vorgaben), G = obj(x.geaendert);
+  if (Number.isInteger(V.std) && V.std >= 4 && V.std <= 20) n.vorgaben.std = V.std; if ([4, 5, 6].includes(V.tage)) n.vorgaben.tage = V.tage;
+  if (['rad', 'lauf', 'ruhe'].every(k => istTag(V[k])) && new Set([V.rad, V.lauf, V.ruhe]).size === 3) for (const k of ['rad', 'lauf', 'ruhe']) n.vorgaben[k] = V[k];
+  for (const k in VORGABEN) if (G[k] === true) n.geaendert[k] = true;
+  const id = /^\d+-[a-z0-9]+$/; for (const [k, v] of Object.entries(obj(x.haken))) if (id.test(k) && typeof v === 'boolean') n.haken[k] = v; for (const [k, v] of Object.entries(obj(x.verschoben))) if (id.test(k) && istTag(v)) n.verschoben[k] = v;
+  if (x.krank && Number.isInteger(x.krank.von) && (x.krank.bis == null || Number.isInteger(x.krank.bis))) n.krank = { von: x.krank.von, bis: x.krank.bis ?? null };
+  if (Number.isInteger(x.start)) n.start = x.start;
+  if (Array.isArray(x.wochen)) n.wochen = x.wochen.filter(w => w && Number.isInteger(w.mo) && w.phase in PHASEN && Number.isFinite(w.soll) && Array.isArray(w.e)).map(w => ({ mo: w.mo, phase: w.phase, erholung: !!w.erholung, auftakt: !!w.auftakt, einstieg: !!w.einstieg, soll: w.soll, sig: String(w.sig), erfuellt: Number.isFinite(w.erfuellt) ? w.erfuellt : null, fest: !!w.fest, halten: !!w.halten,
+    e: w.e.filter(e => e && id.test(e.id) && TITEL[e.art + '-' + e.typ] && istTag(e.tag) && Number.isFinite(e.min) && zahlOk(e.km)).map(e => ({ slot: e.id.split('-')[1], id: e.id, art: e.art, typ: e.typ, tag: e.tag, min: e.min, km: e.km ?? null, hart: Number(e.hart) || 0, intensiv: !!e.intensiv, pause: !!e.pause, zeit: [0, 1, 2].includes(e.zeit) ? e.zeit : null })) }));
+  return n;
+}
+try {
+  const roh = localStorage.getItem(LAGER);
+  // Manche Browser melden den Speicher beim Laden sehr selten kurz als leer. Darum einmal neu laden, bevor etwas überschrieben wird
+  if (!roh && !localStorage.getItem('training-os-foto') && !/^geprueft/.test(window.name)) { window.name = 'geprueft'; location.reload(); }
+  if (roh) Z = pruefeZustand(JSON.parse(roh)) || Z;
+} catch { speicherOk = false; }
+function speichere() {
+  try { localStorage.setItem(LAGER, JSON.stringify(Z)); speicherOk = true; } catch { if (speicherOk) melde('Hier lässt sich nichts speichern. Die App läuft weiter, vergisst aber beim Schließen deine Änderungen.'); speicherOk = false; }
+}
+let meldeUhr; function melde(s, ms = 6000) { const m = $('#meldung'); m.textContent = s; m.hidden = false; clearTimeout(meldeUhr); meldeUhr = setTimeout(() => m.hidden = true, ms); }
+
+let quelle, W, P, eigene;
+function rechneAlles() {
+  eigene = !!(DATEN || Z.akt); // eingebettete und selbst geladene Daten zusammen, sonst Beispieldaten
+  quelle = eigene ? { name: Z.name || DATEN?.name, akt: vereine(DATEN?.akt || [], Z.akt || []) } : { ...beispiel(HEUTE), name: Z.name };
+  W = window.WERTE = rechne(quelle.akt, HEUTE); planNeu();
+}
+function planNeu() {
+  P = window.PLAN = plane(quelle.akt, HEUTE, W, Z.vorgaben, Z);
+  if (P.vorbei) return;
+  Z.start = P.startNr;
+  Z.wochen = P.wochen.map(w => ({ mo: w.mo, phase: w.phase, erholung: w.erholung, auftakt: w.auftakt, einstieg: w.einstieg, soll: w.soll, sig: w.sig, erfuellt: w.erfuellt ?? null, fest: !!w.fest, halten: !!w.halten, e: w.e.map(e => ({ id: e.id, art: e.art, typ: e.typ, tag: e.tag, min: e.min, km: e.km == null ? null : +e.km.toFixed(2), hart: e.hart, intensiv: !!e.intensiv, zeit: e.zeit, ...(e.pause ? { pause: true } : {}) })) }));
+}
+rechneAlles();
 
 /* ---------- Bühne einpassen ---------- */
-let massstab = 1; const groessen = [];
+let massstab = 1, planAn = false; const groessen = [];
 function einpassen() {
-  massstab = Math.min(innerWidth / 1440, innerHeight / 1080);
-  $('#buehne').style.transform = `translate(${(innerWidth - 1440 * massstab) / 2}px,${(innerHeight - 1080 * massstab) / 2}px) scale(${massstab})`;
-  groessen.forEach(f => f());
+  const m = getComputedStyle($('#mass')), [o, r, u, l] = ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'].map(k => parseFloat(m[k]) || 0);
+  const B = $('#rolle').clientWidth, H = $('#rolle').clientHeight, b = B - l - r, h = H - o - u, hoch = h > b, bu = $('#buehne');
+  const wechsel = document.body.classList.contains('hoch') !== hoch; document.body.classList.toggle('hoch', hoch);
+  if (planAn && hoch) { massstab = b / 834; bu.style.transform = `translate(${l}px,${o}px) scale(${massstab})`; bu.style.marginBottom = `${bu.offsetHeight * (massstab - 1) + o + u}px`; }
+  else { massstab = Math.min(b / 1440, h / 1080); bu.style.marginBottom = ''; $('#rolle').scrollTop = 0; bu.style.transform = `translate(${l + (b - 1440 * massstab) / 2}px,${o + (h - 1080 * massstab) / 2}px) scale(${massstab})`; }
+  const bl = $('#blatt'), k = Math.min(hoch ? b / 720 : massstab * 1.12, 1.35); bl.style.transform = `translate(-50%,-50%) scale(${k})`; bl.style.setProperty('--mh', `${(h - 30) / k - 48}px`);
+  if (wechsel) maleWeg(); groessen.forEach(f => f());
 }
 function leinwand(c, w, h) {
   const g = c.getContext('2d'); c.style.width = w + 'px'; c.style.height = h + 'px';
   groessen.push(() => { const d = klemm(devicePixelRatio * massstab, 1, 2); c.width = Math.round(w * d); c.height = Math.round(h * d); g.setTransform(d, 0, 0, d, 0, 0); });
   return g;
 }
-addEventListener('resize', einpassen);
+addEventListener('resize', einpassen); addEventListener('orientationchange', () => setTimeout(einpassen, 250));
 
 /* ---------- Symbole ---------- */
 const ICO = {
+  lauf: 'M14.5 5.2a1.6 1.6 0 1 0 0-.1M6 11l3.5-3 4 1.5-2.5 5 3.5 2.5V21M11 14.5L9 18H5M13.5 9.5L16 12h3', rad: 'M6 19a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM18 19a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM6 15.5l4-7h5l3 7M10 8.5l3 7h-3M9 6h2.5M15 8.5L14 5.5h2.5',
+  schwimmen: 'M3 15c1.5-1.3 3-1.3 4.5 0s3 1.3 4.5 0 3-1.3 4.5 0 3 1.3 4.5 0M3 19c1.5-1.3 3-1.3 4.5 0s3 1.3 4.5 0 3-1.3 4.5 0 3 1.3 4.5 0M6 12l5-4 4 4M17.5 9.5a1.6 1.6 0 1 0 0-.1', kraft: 'M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12', rennen: 'M6 21V4h12l-2.5 4L18 12H6',
+  links: 'M15 5l-7 7 7 7', rechts: 'M9 5l7 7-7 7', haken: 'M5 12.5l4.5 4.5L19 7.5', zu: 'M6 6l12 12M18 6L6 18', laden: 'M12 16V4M7.5 8.5L12 4l4.5 4.5M4 16v4h16v-4', frage: 'M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM12 11v5M12 8v.01',
   raster: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', kalender: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
   puls: 'M3 12h4l2.5-7 5 14 2.5-7h4', herz: 'M12 20S4 15 4 9.2A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 8 2.2C20 15 12 20 12 20z',
   regler: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', plus: 'M12 5v14M5 12h14',
@@ -281,15 +485,18 @@ const FMT = { ganz: x => komma(x, 0), eins: x => komma(x), zwei: x => komma(x, 2
 const fehlt = (id, i, t, satz) => $(id).innerHTML = kopf(i, t) + `<p class="fehlt">${satz}</p>`;
 
 /* ---------- Rahmen ---------- */
-{
+function rahmen() {
   const name = (quelle.name || '').trim(), sicher = document.createElement('span'); sicher.textContent = name;
   $('#gruss').textContent = name ? 'Hey ' + name : 'Hey';
   $('#ich').innerHTML = `<div class="rund glas" aria-hidden="true">${ico('plus')}</div><div class="rund" id="avatar">${name ? '' : ico('person')}</div>`;
   if (name) { $('#avatar').textContent = name[0].toUpperCase(); $('#ich').append(sicher); }
-  $('#beispiel').hidden = !!DATEN;
+  $('#beispiel').hidden = eigene; $('#beispiel').textContent = planAn ? 'Beispielplan' : 'Beispieldaten';
+}
+{
   ['raster', 'kalender', 'puls', 'herz', 'regler'].forEach((n, i) => {
-    const b = document.createElement('div'); b.className = 'nav rund ein ' + (i ? 'glas' : 'an'); b.style.cssText = `left:25px;top:${104 + i * 60}px;--n:${i + 2}`;
-    b.setAttribute('aria-hidden', 'true'); b.innerHTML = ico(n); $('#buehne').insertBefore(b, $('#gruss'));
+    const b = document.createElement(i < 2 ? 'button' : 'div'); b.className = 'nav rund ein ' + (i ? 'glas' : 'an'); b.style.cssText = `--i:${i};--n:${i + 2}`;
+    if (i < 2) { b.setAttribute('aria-label', ['Dashboard', 'Trainingsplan'][i]); b.onclick = () => zeigeAnsicht(i === 1); } else b.setAttribute('aria-hidden', 'true');
+    b.innerHTML = ico(n); $('#buehne').insertBefore(b, $('#gruss'));
   });
   $('#leiste').innerHTML = [['dreh', 'Drehen'], ['lupe', 'Zoom'], ['ebenen', 'Ebenen'], ['uhr', '12 Monate']].map(([i, t]) => `<div class="pille glas">${ico(i)}${t}</div>`).join('');
 }
@@ -433,7 +640,7 @@ function karten() {
 
 /* ---------- Run Galaxy ---------- */
 function galaxie() {
-  const X = W.galaxie, E = $('#etikett');
+  const X = W.galaxie, E = $('#etikett'); $('#tip').hidden = true;
   if (!X) { E.innerHTML = kasten(20, 16, 278, 0, '', '<b style="font-size:20px;font-weight:500">Run Galaxy</b><p class="kl" style="white-space:normal;margin-top:6px">Zu wenige Läufe mit Puls in den letzten 12 Monaten, darum bleibt die Galaxie leer.</p>'); return; }
   E.innerHTML = kasten(20, 14, 200, 0, '', '<h2 style="font-size:20px;font-weight:500;letter-spacing:-.2px">Run Galaxy</h2>') + kasten(20, 41, 220, 0, 'kl', X.G.length + ' Läufe · jeder Lauf ein Stern')
     + kasten(218, 18, 80, 0, 'zahl r', `<span style="color:#ff8145">${zz(X.aus, 'ganz')}</span>`)
@@ -520,21 +727,22 @@ function galaxie() {
 
 /* ---------- Cinema Mode ---------- */
 {
-  const SCHL = 'training-os-foto', f = $('#foto'), melde = s => $('#hinweis').textContent = s;
+  const SCHL = 'training-os-foto', f = $('#foto'), sage = s => $('#hinweis').textContent = s;
   const zeig = u => { f.style.backgroundImage = u ? `url("${u}")` : ''; f.classList.toggle('da', !!u); $('#fotoweg').hidden = !u; };
   $('#fotowahl').innerHTML = ico('foto') + 'Foto wählen';
+  window.zeigeFoto = (u, merken) => { zeig(u); if (merken) try { localStorage.setItem(SCHL, u); } catch { } };
   try { const u = localStorage.getItem(SCHL); if (u && u.startsWith('data:image/')) zeig(u); } catch { }
   $('#fotowahl').onclick = () => $('#datei').click();
-  $('#fotoweg').onclick = () => { zeig(null); melde(''); try { localStorage.removeItem(SCHL); } catch { } };
+  $('#fotoweg').onclick = () => { zeig(null); sage(''); try { localStorage.removeItem(SCHL); } catch { } };
   $('#datei').onchange = e => {
     const d = e.target.files[0]; e.target.value = ''; if (!d) return;
-    const l = new FileReader(); l.onerror = () => melde('Das Foto ließ sich nicht lesen.');
+    const l = new FileReader(); l.onerror = () => sage('Das Foto ließ sich nicht lesen.');
     l.onload = () => {
-      const b = new Image(); b.onerror = () => melde('Dieses Bildformat kann der Browser nicht öffnen.');
+      const b = new Image(); b.onerror = () => sage('Dieses Bildformat kann der Browser nicht öffnen.');
       b.onload = () => {
         const k = Math.min(1, 2000 / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k);
-        c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); const u = c.toDataURL('image/jpeg', .85); zeig(u); melde('');
-        try { localStorage.setItem(SCHL, u); } catch { melde('Das Foto wird angezeigt, aber nicht gespeichert, weil der Speicher voll oder gesperrt ist.'); }
+        c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); const u = c.toDataURL('image/jpeg', .85); zeig(u); sage('');
+        try { localStorage.setItem(SCHL, u); } catch { sage('Das Foto wird angezeigt, aber nicht gespeichert, weil der Speicher voll oder gesperrt ist.'); }
       };
       b.src = l.result;
     };
@@ -543,18 +751,26 @@ function galaxie() {
 }
 
 /* ---------- Start ---------- */
-karten(); galaxie(); einpassen();
-const zahlen = RUHIG ? [] : [...document.querySelectorAll('[data-z]')].map(e => ({ e, z: +e.dataset.z, f: FMT[e.dataset.f], ende: e.textContent }));
-if (RUHIG) { const einmal = () => malen.forEach(f => f(0, 1)); groessen.push(einmal); einmal(); }
-else {
-  let t0 = null, fertig = false;
+let zahlen = [], t0 = null, fertig = false;
+function zeichne() { // Dashboard und Plan neu aufbauen, auch nach neuen Daten
+  malen.length = 0; groessen.length = 0; rahmen(); karten(); galaxie(); zeichnePlan(); einpassen();
+  zahlen = RUHIG ? [] : [...document.querySelectorAll('[data-z]')].map(e => ({ e, z: +e.dataset.z, f: FMT[e.dataset.f], ende: e.textContent })); t0 = null; fertig = false;
+  if (RUHIG) { const einmal = () => malen.forEach(f => f(0, 1)); groessen.push(einmal); einmal(); }
+}
+/*ANSICHT.JS*/
+zeichne(); speichere();
+if (!RUHIG) {
   const lauf = ms => {
+    requestAnimationFrame(lauf); if (document.hidden) return;
     t0 ??= ms; const t = (ms - t0) / 1000;
     if (!fertig) { const q = klemm((t - .4) / 1.4, 0, 1), k = 1 - (1 - q) ** 3; zahlen.forEach(o => o.e.textContent = q < 1 ? o.f(o.z * k) : o.ende); fertig = q >= 1; }
-    const p = klemm(t / 2, 0, 1), flug = 1 - (1 - p) ** 3; malen.forEach(f => f(t, flug)); requestAnimationFrame(lauf);
+    if (planAn) return; // nur die sichtbare Ansicht wird animiert
+    const p = klemm(t / 2, 0, 1), flug = 1 - (1 - p) ** 3; malen.forEach(f => f(t, flug));
   };
   requestAnimationFrame(lauf);
 }
+// Neuer Tag, während die App offen war: neu rechnen
+document.addEventListener('visibilitychange', () => { const d = new Date(), n = tagnr(d.getFullYear(), d.getMonth(), d.getDate()); if (!document.hidden && n !== HEUTE) { HEUTE = n; rechneAlles(); zeichne(); speichere(); } });
 </script>
 </body>
 </html>

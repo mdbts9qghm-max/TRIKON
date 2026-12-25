@@ -106,4 +106,46 @@ function lies(text, zone = 'Europe/Berlin') {
   return { akt, spalten: { Sportart: n(sp.typ), Datum: n(sp.datum), Distanz: n(wahl.di), Dauer: n(wahl.zi), Puls: n(sp.puls), Maximalpuls: n(mi), Tempo: n(sp.tempo) } };
 }
 
-if (typeof module !== 'undefined') module.exports = { lies, zahl, sekunden, datum, sportart };
+// WHOOP workouts.csv: nur Rad, Schwimmen und Kraft, ohne Distanz. Läufe kommen immer aus der Hauptquelle.
+function liesWhoop(text) {
+  const [kopf, ...zeilen] = csvZeilen(text), i = n => kopf.indexOf(n);
+  const akt = [];
+  for (const z of zeilen) {
+    const n = z[i('Activity name')] || '', art = /cycl|spin|bik/i.test(n) ? 'rad' : /swim/i.test(n) ? 'schwimmen' : /strength|weight|functional/i.test(n) ? 'kraft' : null;
+    const d = datum(z[i('Workout start time')]), min = zahl(z[i('Duration (min)')]), hr = zahl(z[i('Average HR (bpm)')]);
+    if (!art || !d || !min || (art === 'rad' && hr < 90)) continue; // Rad unter 90 bpm ist eine Fehlerkennung oder ein Arbeitsweg
+    akt.push({ d, art, km: null, s: Math.round(min * 60), hr: hr || null, mx: zahl(z[i('Max HR (bpm)')]), q: 'w' });
+  }
+  return akt;
+}
+const liesDatei = text => /Workout start time/.test(text.slice(0, 400)) ? liesWhoop(text) : lies(text).akt;
+
+// Fügt Aktivitäten zusammen. Dieselbe Einheit aus zwei Quellen zählt einmal, die mit Distanz gewinnt, sonst die neuere.
+function vereine(alt, neu) {
+  const min = a => Date.parse(a.d + ':00Z') / 6e4, aus = [...neu];
+  for (const a of alt) if (!neu.some(b => b.art === a.art && b.d === a.d && b.q === a.q)) aus.push(a);
+  const fest = aus.filter(a => a.q !== 'w');
+  return aus.filter(a => a.q !== 'w' || !fest.some(b => b.art === a.art && min(b) < min(a) + a.s / 60 + 10 && min(a) < min(b) + (b.s || 0) / 60 + 10))
+    .sort((a, b) => a.d < b.d ? -1 : 1);
+}
+
+// Zip-Archive (Strava- oder WHOOP-Export) ohne Bibliothek: holt die passenden CSV-Dateien heraus
+async function csvAusZip(puffer) {
+  const v = new DataView(puffer), aus = []; let e = v.byteLength - 22;
+  while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('Kein gültiges Zip-Archiv');
+  let p = v.getUint32(e + 16, true);
+  for (let n = v.getUint16(e + 10, true); n--;) {
+    const art = v.getUint16(p + 10, true), lang = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true), ort = v.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(new Uint8Array(puffer, p + 46, nl));
+    if (/(^|\/)(workouts|activities[^/]*)\.csv$/i.test(name)) {
+      const start = ort + 30 + v.getUint16(ort + 26, true) + v.getUint16(ort + 28, true), teil = new Uint8Array(puffer, start, lang);
+      aus.push(art === 0 ? new TextDecoder().decode(teil) : await new Response(new Blob([teil]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text());
+    }
+    p += 46 + nl + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+  }
+  if (!aus.length) throw new Error('Im Archiv steckt keine passende CSV-Datei');
+  return aus;
+}
+
+if (typeof module !== 'undefined') module.exports = { lies, liesDatei, liesWhoop, vereine, csvAusZip, zahl, sekunden, datum, sportart };

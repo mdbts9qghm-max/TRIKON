@@ -1,16 +1,22 @@
-// node build.js <export.csv> [Name]  ->  Trainings-Dashboard.html mit eingebetteten Daten
-// Ohne Datei entsteht dieselbe Seite mit Beispieldaten (= src/vorlage.html).
+// node build.js [--name Name] [--out Datei] [export.csv | workouts.csv | export.zip ...]
+// Ohne Daten entsteht die Seite mit Beispieldaten (index.html im Repo). Mit Daten: Trainings-Dashboard.html, nicht einchecken.
 const fs = require('fs'), path = require('path');
-const { lies } = require('./src/parse.js');
-const [, , csv, name] = process.argv;
-let html = fs.readFileSync(path.join(__dirname, 'src/vorlage.html'), 'utf8');
-if (csv) {
-  const { akt, spalten } = lies(fs.readFileSync(csv, 'utf8'));
-  const l = akt.filter(a => a.art === 'lauf');
-  console.log('Spalten', spalten);
-  console.log(`${akt.length} Aktivitäten, ${l.length} Läufe, ${l[0].d.slice(0, 10)} bis ${l.at(-1).d.slice(0, 10)}, mit Puls: ${l.filter(a => a.hr).length}`);
-  const marke = '/*DATEN*/null/*ENDE*/';
-  if (!html.includes(marke)) throw new Error('Datenmarke fehlt');
-  html = html.replace(marke, () => JSON.stringify({ name: name || null, akt }).replace(/</g, '\\u003c'));
-}
-fs.writeFileSync(path.join(__dirname, 'Trainings-Dashboard.html'), html);
+const { liesDatei, vereine, csvAusZip } = require('./src/parse.js');
+(async () => {
+  const arg = process.argv.slice(2), opt = {}, dateien = [];
+  while (arg.length) { const a = arg.shift(); if (a.startsWith('--')) opt[a.slice(2)] = arg.shift(); else dateien.push(a); }
+  const src = n => fs.readFileSync(path.join(__dirname, 'src', n), 'utf8');
+  let html = src('vorlage.html');
+  const setze = (marke, text) => { if (html.split(marke).length !== 2) throw new Error('Marke fehlt: ' + marke); html = html.replace(marke, () => text); };
+  setze('/*PARSE.JS*/', src('parse.js').replace("'use strict';\n", '')); setze('/*PLAN.JS*/', src('plan.js')); setze('/*ANSICHT.JS*/', src('ansicht.js'));
+  if (dateien.length) {
+    let akt = [];
+    for (const d of dateien) {
+      const b = fs.readFileSync(d), texte = /\.zip$/i.test(d) ? await csvAusZip(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)) : [b.toString('utf8')];
+      for (const t of texte) { const neu = liesDatei(t); akt = vereine(akt, neu); console.log(path.basename(d), neu.length, 'Aktivitäten'); }
+    }
+    const z = {}; akt.forEach(a => z[a.art] = (z[a.art] || 0) + 1); console.log(z, akt[0].d, 'bis', akt.at(-1).d);
+    setze('/*DATEN*/null/*ENDE*/', JSON.stringify({ name: opt.name || null, akt }).replace(/</g, '\\u003c'));
+  }
+  fs.writeFileSync(opt.out || path.join(__dirname, dateien.length ? 'Trainings-Dashboard.html' : 'index.html'), html);
+})();
