@@ -71,7 +71,8 @@ canvas,svg{display:block}
 #fotoleiste{right:25px;top:488px;display:flex;gap:8px}
 #fotoleiste .pille{height:31px}
 #hinweis{right:25px;top:420px;font-size:12.5px;color:var(--tx)}
-#beispiel{left:206px;top:34px;height:32px;line-height:32px;padding:0 15px;border-radius:16px;background:var(--am);color:#241703;font-size:14px;font-weight:600}
+#beispiel::after{content:"";position:absolute;inset:-14px 0}
+#beispiel{left:206px;top:34px;height:32px;line-height:32px;padding:0 15px;white-space:nowrap;border-radius:16px;background:var(--am);color:#241703;font-size:14px;font-weight:600}
 [hidden]{display:none!important}
 
 /* Galaxie */
@@ -105,12 +106,21 @@ canvas,svg{display:block}
 /* Zwei Ansichten, 0,4 s Überblendung. Deckkraft liegt auf den Karten selbst, damit das Glas dabei erhalten bleibt */
 .d,.p{transition:opacity .4s,visibility 0s}
 body:not(.plan) .p,body.plan .d{opacity:0!important;visibility:hidden;transition:opacity .4s,visibility 0s .4s}
-#rolle{position:fixed;inset:0;height:100dvh;overflow:hidden}
+#rolle{position:fixed;inset:0;height:100dvh;overflow:hidden;overflow:clip}
 #mass{position:fixed;left:0;top:0;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .tipp{position:relative}
 .tipp::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,60px);height:max(100%,60px);transform:translate(-50%,-50%)}
 button.nav::after{content:"";position:absolute;inset:-4px}
-#leiste{pointer-events:none}
+#krank.tipp{position:relative}
+#signet::after{content:"";position:absolute;inset:-4px}
+#leiste .pille::after{content:"";position:absolute;inset:-22px -4px -2px}
+#leiste .pille.an{background:#fff;color:#1b1510;-webkit-backdrop-filter:none;backdrop-filter:none}
+#fotoleiste{z-index:1}
+#fotoleiste .pille.tipp::after{inset:-3px -4px -26px;left:-4px;top:-3px;width:auto;height:auto;transform:none}
+#galaxie{cursor:grab;touch-action:none}
+.karte.d{cursor:pointer}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:active:not(:disabled),.karte.d:active{filter:brightness(1.35)}
 
 /* Plan-Ansicht: kein Text unter 16 px */
 .karte.p>*{position:static}
@@ -212,6 +222,7 @@ body.hoch.plan .tagsp .frei{flex:1;height:64px}
 .wahl button.an{background:#fff;color:#1b1510;font-weight:500}
 .wahl button:disabled{opacity:.3}
 .haupt{height:60px;width:100%;border-radius:20px;background:linear-gradient(150deg,#ff8a4c,#d9531c);color:#fff;font-size:18px;font-weight:600;margin-top:16px}
+.neben{height:60px;width:100%;border-radius:20px;background:rgba(255,255,255,.12);font-size:17px;margin-top:10px}
 .zwei{display:flex;gap:10px;margin-top:10px}
 .zwei button{flex:1;height:60px;border-radius:20px;background:rgba(255,255,255,.12);font-size:17px}
 .zeile{display:flex;align-items:center;justify-content:space-between;margin-top:14px}
@@ -219,6 +230,17 @@ body.hoch.plan .tagsp .frei{flex:1;height:64px}
 .stufe{display:flex;align-items:center;gap:6px}
 .stufe button{width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.1);display:grid;place-items:center;font-size:26px}
 .stufe b{min-width:92px;text-align:center;font-size:21px;font-weight:500}
+.felder{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-top:12px}
+.felder label{grid-column:span 2;font-size:16px;line-height:22px;color:var(--mu2);min-width:0}
+.felder label.halb{grid-column:span 3}
+.felder input{display:block;width:100%;min-width:0;height:60px;margin-top:4px;padding:0 14px;border:1px solid rgba(255,255,255,.14);border-radius:16px;background:rgba(255,255,255,.08);color:var(--tx);font:inherit;font-size:19px;line-height:58px;color-scheme:dark;-webkit-appearance:none;appearance:none;font-variant-numeric:tabular-nums}
+.felder input::placeholder{color:rgba(236,230,220,.38)}
+.felder input:focus{outline:2px solid #fff;outline-offset:1px}
+.felder input.falsch{border-color:#ff7a66}
+#fehler{color:#ff9d8d;margin-top:10px;min-height:24px}
+.alt{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:60px}
+.alt button{height:60px;padding:0 18px;border-radius:18px;background:rgba(255,255,255,.1);font-size:16px}
+.wahl .ico{display:block;margin:0 auto 1px;width:20px;height:20px}
 #meldung{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;max-width:min(90vw,640px);padding:13px 20px;border-radius:20px;font-size:16px;line-height:22px;background:rgba(48,44,34,.96);box-shadow:0 12px 40px rgba(0,0,0,.5)}
 button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.ein,#frage i{animation:none}#foto,.d,.p{transition:none!important}}
@@ -234,15 +256,15 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 
   <canvas id="galaxie" class="d" role="img" aria-label="Run Galaxy: jeder Lauf als Stern nach Tempo, Puls und Datum"></canvas>
 
-  <div id="signet" class="ein" aria-hidden="true">f</div>
+  <button id="signet" class="ein" aria-label="Zum Dashboard">f</button>
   <div id="marke" class="ein">Training OS<span id="ansichtname">Dashboard</span></div>
-  <div id="beispiel" class="ein" hidden>Beispieldaten</div>
+  <button id="beispiel" class="ein" hidden></button>
   <h1 id="gruss" class="ein" style="--n:1"></h1>
   <div id="frage" class="ein" style="--n:2">Wie läuft es heute?<i></i></div>
   <div id="ich" class="ein" style="--n:2"></div>
   <div id="etikett" class="glas ein d" style="--n:4"></div>
   <div id="tip" class="glas d" hidden></div>
-  <div id="leiste" class="ein d" style="--n:4" aria-hidden="true"></div>
+  <div id="leiste" class="ein d" style="--n:4"></div>
   <div id="hinweis" class="d" role="status"></div>
   <div id="fotoleiste" class="ein d" style="--n:5">
     <button id="fotoweg" class="pille glas tipp" hidden>Foto entfernen</button>
@@ -270,8 +292,8 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 </div></div>
 <div id="ebene" hidden><div id="blatt" class="glas" role="dialog" aria-modal="true" tabindex="-1"></div></div>
 <div id="meldung" role="status" hidden></div>
-<input id="export" type="file" accept=".csv,.zip,text/csv,application/zip" multiple hidden>
-<input id="sicherung" type="file" accept=".json,application/json" hidden>
+<input id="export" type="file" multiple hidden>
+<input id="sicherung" type="file" hidden>
 
 <script>
 'use strict';
@@ -515,13 +537,25 @@ function liesWhoop(text) {
 }
 const liesDatei = text => /Workout start time/.test(text.slice(0, 400)) ? liesWhoop(text) : lies(text).akt;
 
-// Fügt Aktivitäten zusammen. Dieselbe Einheit aus zwei Quellen zählt einmal, die mit Distanz gewinnt, sonst die neuere.
+// Fügt Aktivitäten zusammen. Dieselbe Einheit aus mehreren Quellen zählt einmal, in dieser Reihenfolge:
+// Export mit Distanz, von Hand mit Distanz (q: 'h'), WHOOP (q: 'w'), von Hand ohne Distanz.
 function vereine(alt, neu) {
   const min = a => Date.parse(a.d + ':00Z') / 6e4, aus = [...neu];
   for (const a of alt) if (!neu.some(b => b.art === a.art && b.d === a.d && b.q === a.q)) aus.push(a);
-  const fest = aus.filter(a => a.q !== 'w');
-  return aus.filter(a => a.q !== 'w' || !fest.some(b => b.art === a.art && min(b) < min(a) + a.s / 60 + 10 && min(a) < min(b) + (b.s || 0) / 60 + 10))
-    .sort((a, b) => a.d < b.d ? -1 : 1);
+  const rang = a => a.q === 'w' ? 2 : a.q === 'h' ? (a.km ? 1 : 3) : 0;
+  const zugleich = (a, b) => min(b) < min(a) + (a.s || 0) / 60 + 10 && min(a) < min(b) + (b.s || 0) / 60 + 10;
+  // Von Hand ist die Uhrzeit oft ungenau: Dann reicht derselbe Tag mit ähnlicher Dauer
+  const gleich = (a, b) => a.art === b.art && (zugleich(a, b) || ((a.q === 'h') !== (b.q === 'h') && a.d.slice(0, 10) === b.d.slice(0, 10) && Math.abs(a.s - b.s) <= .15 * Math.max(a.s, b.s)));
+  const bleibt = aus.filter(a => rang(a) === 0);
+  for (const r of [1, 2, 3]) {
+    const vergeben = new Set(), stufe = aus.filter(a => rang(a) === r), dazu = [];
+    for (const a of stufe) { // jede Einheit der besseren Quelle verdrängt höchstens eine von Hand eingetragene
+      const b = bleibt.find(b => gleich(a, b) && zugleich(a, b) && !vergeben.has(b)) || bleibt.find(b => gleich(a, b) && !vergeben.has(b));
+      if (!b) dazu.push(a); else if (a.q === 'h' || b.q === 'h') vergeben.add(b);
+    }
+    bleibt.push(...dazu);
+  }
+  return bleibt.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
 }
 
 // Zip-Archive (Strava- oder WHOOP-Export) ohne Bibliothek: holt die passenden CSV-Dateien heraus
@@ -572,9 +606,10 @@ const std = m => komma(m / 60) + ' h';
 const hms = s => { s = Math.round(s / 60); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' h'; };
 
 // Alle Werte aus den Daten, die der Plan braucht. W = Ergebnis von rechne()
-function planWerte(akt, heute, W) {
+// start = erster Plantag. Startwerte kommen nur aus der Zeit davor, damit neue Trainings den Plan nicht rückwirkend umwerfen
+function planWerte(akt, heute, W, start = heute) {
   const A = akt.filter(a => a.s > 0 && a.art !== 'andere').map(a => ({ ...a, nr: isoNr(a.d), h: +a.d.slice(11, 13), min: a.s / 60, last: a.s / 60 * (a.hr ? a.hr / 150 : 1) })).filter(a => a.nr <= heute);
-  const w = { A, fehlt: [], annahmen: [] }, von = (art, tage) => A.filter(a => a.art === art && a.nr > heute - tage);
+  const w = { A, fehlt: [], annahmen: [] }, vorStart = A.filter(a => a.nr > start - 28 && a.nr < start), von = art => vorStart.filter(a => a.art === art);
   // Gesamtform über Laufen, Rad und Schwimmen, gleiche Formel wie 2.3
   const drei = A.filter(a => a.art !== 'kraft');
   const gesamt = drei.length ? formkurve(drei, heute).at(-1) : null;
@@ -585,13 +620,13 @@ function planWerte(akt, heute, W) {
   if (w.form == null) w.fehlt.push('Die Ampel fehlt, weil es keine Trainingsdaten für die Form gibt.');
   // Umfang der letzten 4 Wochen je Sportart, sonst Einstiegswert
   w.start = {}; w.einstieg = {};
-  for (const [art, ein] of [['lauf', 60], ['rad', 120], ['schwimmen', 60]]) { const m = summe(von(art, 28), a => a.min) / 4; w.einstieg[art] = m === 0; w.start[art] = m || ein; }
-  w.schnitt4 = summe(A.filter(a => a.nr > heute - 28), a => a.min) / 4;
-  if (w.einstieg.schwimmen) w.annahmen.push('Schwimmen startet mit 2 mal 30 Minuten pro Woche (Einstiegswert, keine Daten in den letzten 4 Wochen).');
-  if (w.einstieg.rad) w.annahmen.push('Rad startet mit 2 mal 60 Minuten pro Woche (Einstiegswert, keine Daten in den letzten 4 Wochen).');
-  if (w.einstieg.lauf) w.annahmen.push('Laufen startet mit 3 mal 20 Minuten pro Woche (Einstiegswert, keine Läufe in den letzten 4 Wochen).');
-  const L4 = von('lauf', 28).filter(a => a.km); w.laengster = L4.length ? Math.max(...L4.map(a => a.km)) : null;
-  if (!w.laengster) w.fehlt.push('Kein Lauf in den letzten 4 Wochen, darum beginnt der lange Lauf bei höchstens 5 km.');
+  for (const [art, ein] of [['lauf', 60], ['rad', 120], ['schwimmen', 60]]) { const m = summe(von(art), a => a.min) / 4; w.einstieg[art] = m === 0; w.start[art] = m || ein; }
+  w.schnitt4 = summe(vorStart, a => a.min) / 4;
+  if (w.einstieg.schwimmen) w.annahmen.push('Schwimmen startet mit 2 mal 30 Minuten pro Woche (Einstiegswert, keine Daten in den 4 Wochen vor dem Planstart).');
+  if (w.einstieg.rad) w.annahmen.push('Rad startet mit 2 mal 60 Minuten pro Woche (Einstiegswert, keine Daten in den 4 Wochen vor dem Planstart).');
+  if (w.einstieg.lauf) w.annahmen.push('Laufen startet mit 3 mal 20 Minuten pro Woche (Einstiegswert, keine Läufe in den 4 Wochen vor dem Planstart).');
+  const L4 = von('lauf').filter(a => a.km); w.laengster = L4.length ? Math.max(...L4.map(a => a.km)) : null; w.radVorher = Math.max(0, ...von('rad').map(a => a.km || 0));
+  if (!w.laengster) w.fehlt.push('Kein Lauf in den 4 Wochen vor dem Planstart, darum beginnt der lange Lauf bei höchstens 5 km.');
   // Tempo aus der 10-km-Zeit
   if (W.zehn) {
     const p = W.zehn.s / 10, hm = W.zehn.s * (21.0975 / 10) ** 1.06 / 21.0975;
@@ -614,8 +649,8 @@ function planWerte(akt, heute, W) {
   if (w.pulsPlus == null) w.fehlt.push('Der Pulsvergleich fehlt, weil es zuletzt zu wenige lockere Läufe gab.');
   w.fitDelta = W.dna ? W.dna.delta : null;
   const st = W.welle ? [...W.welle.stark].map(l => l.nr) : []; w.starkBis = st.length ? Math.max(...st) + 2 : null; // erster Tag nach 48 Stunden
-  // Trainingstage und Tageszeit der letzten 12 Wochen
-  const Q = A.filter(a => a.nr > heute - 84); w.tage = WT.map((_, i) => Q.filter(a => vonNr(a.nr).w === i).length);
+  // Trainingstage und Tageszeit der letzten 12 vollen Wochen, bleibt so innerhalb der laufenden Woche gleich
+  const mo = montagVon(heute), Q = A.filter(a => a.nr >= mo - 84 && a.nr < mo); w.tage = WT.map((_, i) => Q.filter(a => vonNr(a.nr).w === i).length);
   const zeitVon = X => { const z = [0, 0, 0]; X.forEach(a => z[a.h < 11 ? 0 : a.h < 16 ? 1 : 2]++); return X.length ? z.indexOf(Math.max(...z)) : null; };
   const alle = zeitVon(Q); w.zeit = WT.map((_, i) => zeitVon(Q.filter(a => vonNr(a.nr).w === i)) ?? alle);
   if (!Q.length) w.fehlt.push('In den letzten 12 Wochen gibt es keine Einheiten, darum folgt die Verteilung nur deinen Vorgaben.');
@@ -713,12 +748,11 @@ function abgleich(E, A, Z) {
 
 /* Plan über alle Wochen. Z = gespeicherter Zustand: { start, haken, verschoben, krank, wochen } */
 function plane(akt, heute, W, V, Z) {
-  const w = planWerte(akt, heute, W), rennNr = isoNr(ZIEL.datum), rennMo = montagVon(rennNr), jetztMo = montagVon(heute);
+  const start0 = Z.start && Z.start <= heute && (Z.wochen || []).length ? Z.start : heute, w = planWerte(akt, heute, W, start0), rennNr = isoNr(ZIEL.datum), rennMo = montagVon(rennNr), jetztMo = montagVon(heute);
   const P = { w, V, heute, rennNr, tage: rennNr - heute, wochen: [], gruende: [], ampel: w.ampel };
   if (heute > rennNr) { P.vorbei = true; P.wochen = (Z.wochen || []).map(x => ({ ...x, vergangen: true, e: abgleich(x.e.map(y => ({ ...y, nr: x.mo + (Z.verschoben[y.id] ?? y.tag) })), w.A, Z) })); return P; }
   const alt = new Map((Z.wochen || []).map(x => [x.mo, x]));
-  let startNr = Z.start && Z.start <= heute && alt.size ? Z.start : heute;
-  const startMo = montagVon(startNr), n = (rennMo - startMo) / 7 + 1, i0 = (jetztMo - startMo) / 7;
+  const startNr = start0, startMo = montagVon(startNr), n = (rennMo - startMo) / 7 + 1, i0 = (jetztMo - startMo) / 7;
   P.startNr = startNr; P.i0 = i0;
   const maxMin = V.std * 60, sig = JSON.stringify(V);
   // Reicht der Rahmen nicht, fällt zuerst Kraft weg, dann die dritte Schwimm-, dann die dritte Radeinheit
@@ -731,7 +765,7 @@ function plane(akt, heute, W, V, Z) {
   P.krank = !!(K && K.bis == null);
   const pulsHoch = w.pulsPlus != null && w.pulsPlus > 5, fitMinus = w.fitDelta != null && w.fitDelta < 0;
   const neuJetzt = !alt.get(jetztMo)?.fest || i0 === 0, haltIdx = neuJetzt && i0 > 0 ? i0 : i0 + 1;
-  let stand = null, vorErh = false, vorHalt = false, sonntagHart = false, maxLauf = w.laengster || 5, ersterLauf = true, maxRad = w.einstieg.rad ? w.kmh : Math.max(w.kmh, ...w.A.filter(a => a.art === 'rad' && a.km && a.nr > heute - 28).map(a => a.km));
+  let stand = null, vorErh = false, vorHalt = false, sonntagHart = false, maxLauf = w.laengster || 5, ersterLauf = true, maxRad = w.einstieg.rad ? w.kmh : Math.max(w.kmh, w.radVorher);
   for (let i = 0; i < n; i++) {
     const mo = startMo + i * 7, bis = n - 1 - i, phase = bis < 2 ? 'taper' : bis < 6 ? 'spezifisch' : bis < 14 ? 'aufbau' : 'grundlage';
     const auftakt = i === 0 && startNr > mo, erholung = phase !== 'taper' && !auftakt && (bis - 1) % 4 === 0; // rückwärts gezählt, damit das Tapering auf 3 Belastungswochen folgt
@@ -771,7 +805,9 @@ function plane(akt, heute, W, V, Z) {
     if (rennwoche) e.push({ slot: 'rennen', id: mo + '-rennen', art: 'rennen', typ: 'rennen', tag: rennNr - rennMo, min: 0, hart: 0, km: null, zeit: 0 });
     let E = e;
     if (i === i0) { // vergangene Tage dieser Woche bleiben, wie sie waren
-      const fest = g ? g.e.filter(x => mo + x.tag < heute) : []; E = [...fest, ...e.filter(x => mo + x.tag >= Math.max(heute, startNr) && !fest.some(y => y.id === x.id))];
+      const getan = x => { const n = mo + (Z.verschoben[x.id] ?? x.tag); return n <= heute && (Z.haken[x.id] || w.A.some(a => a.nr === n && a.art === x.art)); };
+      const fest = g ? g.e.filter(x => mo + x.tag < heute || getan(x)).map(x => ({ ...x, bleibt: true })) : []; // auch heute schon Erledigtes
+      E = [...fest, ...e.filter(x => mo + x.tag >= Math.max(heute, startNr) && !fest.some(y => y.id === x.id))];
     }
     E.forEach(x => x.nr = mo + (Z.verschoben[x.id] ?? x.tag));
     P.wochen.push({ mo, fest: i === i0, phase, erholung, auftakt, soll, sig, halten, erfuellt: i === i0 ? P.erfuellt ?? null : null, einstieg: i < 5, e: E });
@@ -779,7 +815,7 @@ function plane(akt, heute, W, V, Z) {
   }
   // Kurzfristige Regeln für die nächsten Tage
   const zu = (x, grund) => { x.typ = x.art === 'rad' && x.slot === 'bl' ? 'lang' : 'locker'; x.intensiv = false; x.hart = 0; x.grund = grund; };
-  const kuenftig = P.wochen.slice(i0).flatMap(x => x.e).filter(x => x.nr >= heute && x.art !== 'rennen').sort((a, b) => a.nr - b.nr);
+  const kuenftig = P.wochen.slice(i0).flatMap(x => x.e).filter(x => x.nr >= heute && x.art !== 'rennen' && !x.bleibt).sort((a, b) => a.nr - b.nr);
   for (const x of kuenftig) {
     if (inPause(x.nr)) { x.pause = true; continue; }
     if (w.ampel === 'rot' && x.nr < heute + 7 && !halb(x.nr)) { x.min = Math.max(5, ab5(x.min * .7)); if (x.intensiv) zu(x, `Deine Form steht auf ${w.form} (rot), darum 30 % weniger und nichts Intensives.`); else x.grund = `Deine Form steht auf ${w.form} (rot), darum 30 % weniger Umfang.`; }
@@ -804,10 +840,10 @@ function gruende(P) {
   if (P.gehalten === 'fitness') add(84, `Fitness ${vz(w.fitDelta, komma)}`, 'Sie ist in 4 Wochen gesunken, der Umfang bleibt eine Woche gleich.');
   if (P.pause48) add(82, 'Soundwave', 'Nach einem deiner stärksten Läufe folgt 48 Stunden nichts Intensives.');
   if (P.erfuellt) add(80, `${Math.round(P.erfuellt * 100)} % erledigt`, 'Der Umfang geht von dem weiter, was du zuletzt wirklich geschafft hast.');
-  if (P.i0 < 5) { const ein = [w.einstieg.rad && 'Rad', w.einstieg.schwimmen && 'Schwimmen'].filter(Boolean); add(70, `Ø ${Math.round(w.start.lauf)} min Laufen`, `So viel läufst du pro Woche. ${ein.length ? ein.join(' und ') + ' starten mit Einstiegswerten, zusammen ' : 'Mit allen Sportarten '}${std(P.anfang)}.`.replace(/^(.*)(Rad|Schwimmen) starten/, (m, a, b) => ein.length === 1 ? a + b + ' startet' : m)); }
+  if (P.i0 < 5) { const ein = [w.einstieg.rad && 'Rad', w.einstieg.schwimmen && 'Schwimmen'].filter(Boolean); add(70, `Ø ${Math.round(w.start.lauf)} min Laufen`, `So viel bist du vor dem Planstart pro Woche gelaufen. ${ein.length ? ein.join(' und ') + ' starten mit Einstiegswerten, zusammen ' : 'Mit allen Sportarten '}${std(P.anfang)}.`.replace(/^(.*)(Rad|Schwimmen) starten/, (m, a, b) => ein.length === 1 ? a + b + ' startet' : m)); }
   if (w.tempo) add(60, `10 km in ${mmss(w.zehn)}`, `Daraus kommt dein lockeres Tempo: ${mmss(w.tempo.locker[0])} bis ${mmss(w.tempo.locker[1])}\u00a0/km${w.pulsLocker ? `, höchstens ${w.pulsLocker} bpm` : ''}.`);
   if (w.ampel === 'grün') add(50, `Form ${w.form}, grün`, 'Du bist ausgeruht genug, das Training läuft wie geplant.');
-  if (w.laengster) add(40, `${komma(w.laengster)} km`, 'Dein längster Lauf der letzten 4 Wochen ist die Obergrenze für den ersten langen Lauf.');
+  if (w.laengster) add(40, `${komma(w.laengster)} km`, 'Dein längster Lauf vor dem Planstart ist die Obergrenze für den ersten langen Lauf.');
   const t = w.tage.map((x, i) => [x, i]).filter(x => x[0]).sort((a, b) => b[0] - a[0]).slice(0, 2); if (t.length) add(30, t.map(x => TAGLANG[x[1]]).join(' und '), 'Dort trainierst du am häufigsten, darum liegen dort bevorzugt Einheiten.');
   add(20, `${V.std} Stunden`, 'Mehr plant die App in keiner Woche.');
   return g.sort((a, b) => b.r - a.r).slice(0, 3);
@@ -821,12 +857,12 @@ function details(x, P, wo) {
   const satz = (h, min = 4, max = 10) => { let n = Math.max(1, Math.round(h / (h > 30 ? 15 : h > 14 ? 8 : 4))); return `${n} mal ${Math.max(1, Math.floor(h / n))} Minuten`; };
   const k = x.art + '-' + x.typ, d = { aufbau: [], ziel: '', hinweise: [] }, form = w.form != null ? `Deine Form steht heute auf ${w.form} (${w.ampel})` : null;
   const ein = teil(.2), aus = teil(.12, 5, 10), haupt = m - ein - aus, radL = `Gefühl 3 bis 4 von 10${w.pulsLocker ? `, Puls höchstens ${w.pulsLocker - 10} bpm (Annahme)` : ''}`;
-  const umfang = w.einstieg[x.art] ? `Für ${SPORT[x.art]} gibt es in den letzten 4 Wochen keine Daten, darum startest du mit dem Einstiegswert ${x.art === 'rad' ? '2 mal 60' : x.art === 'schwimmen' ? '2 mal 30' : '3 mal 20'} Minuten pro Woche.` : `Du kamst zuletzt auf ${Math.round(w.start[x.art] || w.schnitt4)} Minuten ${SPORT[x.art]} pro Woche, von dort wächst der Umfang.`;
+  const umfang = w.einstieg[x.art] ? `Für ${SPORT[x.art]} gab es in den 4 Wochen vor dem Planstart keine Daten, darum startest du mit dem Einstiegswert ${x.art === 'rad' ? '2 mal 60' : x.art === 'schwimmen' ? '2 mal 30' : '3 mal 20'} Minuten pro Woche.` : `Du kamst zuletzt auf ${Math.round(w.start[x.art] || w.schnitt4)} Minuten ${SPORT[x.art]} pro Woche, von dort wächst der Umfang.`;
   const woche = wo.einstieg ? umfang : `Der Umfang steigt ab deinem Startwert von ${std(P.anfang)} um höchstens 8 % pro Woche, diese Woche sind es ${std(wo.soll)}.`;
   const zehn = T ? `Deine 10-km-Zeit von ${mmss(w.zehn)} aus dem Ghost Mode legt das Tempo fest.` : woche;
   switch (k) {
     case 'lauf-locker': d.aufbau = [`${ein} min sehr locker einlaufen`, `${haupt} min gleichmäßig locker`, `${aus} min austrudeln`]; d.ziel = lock; d.warum = zehn; break;
-    case 'lauf-lang': d.aufbau = [`${ein} min sehr locker einlaufen`, `${haupt} min ruhig und gleichmäßig, Gehpausen sind erlaubt`, `${aus} min austrudeln`]; d.ziel = lock; d.warum = w.laengster ? `Dein längster Lauf der letzten 4 Wochen hatte ${komma(w.laengster)} km. Das war die Obergrenze zum Start, danach kommen höchstens 1,5 km pro Woche dazu.` : woche; break;
+    case 'lauf-lang': d.aufbau = [`${ein} min sehr locker einlaufen`, `${haupt} min ruhig und gleichmäßig, Gehpausen sind erlaubt`, `${aus} min austrudeln`]; d.ziel = lock; d.warum = w.laengster ? `Dein längster Lauf in den 4 Wochen vor dem Planstart hatte ${komma(w.laengster)} km. Das war die Obergrenze zum Start, danach kommen höchstens 1,5 km pro Woche dazu.` : woche; break;
     case 'lauf-koppel': d.aufbau = ['Direkt nach dem Rad umziehen und loslaufen', `${m - 5} min locker, die ersten Minuten bewusst ruhig`, '5 min gehen']; d.ziel = lock; d.warum = `Noch ${Math.ceil(P.tage / 7)} Wochen bis zum Wettkampf: Jetzt lernt der Körper den Wechsel vom Rad zum Laufen.`; break;
     case 'lauf-schwelle': case 'lauf-ziel': { const z = k === 'lauf-ziel'; d.aufbau = [`${teil(.25)} min einlaufen mit 3 Steigerungen`, `${satz(x.hart)} ${z ? 'im Zieltempo' : 'an der Schwelle'}, dazwischen 2 min traben`, 'Den Rest locker auslaufen']; d.ziel = T ? tp(z ? 'ziel' : 'schwelle') + (z ? pz(.8, .86) : pz(.86, .91)) : z ? 'Gefühl 6 von 10' : 'Gefühl 7 von 10'; d.warum = form ? `${form}, darum ist heute etwas Intensives erlaubt.` : zehn; break; }
     case 'lauf-reiz': d.aufbau = [`${teil(.4)} min locker einlaufen`, '5 mal 1 min zügig, dazwischen 2 min locker', 'Den Rest locker auslaufen']; d.ziel = T ? tp('schwelle') + ' in den schnellen Minuten' : 'Gefühl 7 von 10'; d.warum = `Noch ${P.rennNr - x.nr} Tage bis zum Start: Der Umfang sinkt, kurze Reize halten dich wach.`; break;
@@ -859,7 +895,7 @@ function pruefeZustand(x) {
   const zahlOk = v => v == null || Number.isFinite(v), obj = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {};
   if (typeof x.name === 'string') n.name = x.name.slice(0, 40);
   if (Array.isArray(x.akt)) n.akt = x.akt.filter(a => a && /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(a.d) && ['lauf', 'rad', 'schwimmen', 'kraft', 'andere'].includes(a.art) && [a.km, a.s, a.hr, a.mx, a.p].every(zahlOk))
-    .map(a => ({ d: a.d, art: a.art, km: a.km ?? null, s: a.s ?? null, hr: a.hr ?? null, mx: a.mx ?? null, ...(a.p ? { p: a.p } : {}), ...(a.q === 'w' ? { q: 'w' } : {}) }));
+    .map(a => ({ d: a.d, art: a.art, km: a.km ?? null, s: a.s ?? null, hr: a.hr ?? null, mx: a.mx ?? null, ...(a.p ? { p: a.p } : {}), ...(['w', 'h'].includes(a.q) ? { q: a.q } : {}) }));
   const V = obj(x.vorgaben), G = obj(x.geaendert);
   if (Number.isInteger(V.std) && V.std >= 4 && V.std <= 20) n.vorgaben.std = V.std; if ([4, 5, 6].includes(V.tage)) n.vorgaben.tage = V.tage;
   if (['rad', 'lauf', 'ruhe'].every(k => istTag(V[k])) && new Set([V.rad, V.lauf, V.ruhe]).size === 3) for (const k of ['rad', 'lauf', 'ruhe']) n.vorgaben[k] = V[k];
@@ -912,6 +948,8 @@ function leinwand(c, w, h) {
   groessen.push(() => { const d = klemm(devicePixelRatio * massstab, 1, 2); c.width = Math.round(w * d); c.height = Math.round(h * d); g.setTransform(d, 0, 0, d, 0, 0); });
   return g;
 }
+// Beim Antippen von Feldern rückt mancher Browser die Bühne zurecht: seitlich nie, senkrecht nur im Hochformat des Plans
+$('#rolle').addEventListener('scroll', e => { const r = e.target; if (r.scrollLeft) r.scrollLeft = 0; if (r.scrollTop && !(planAn && document.body.classList.contains('hoch'))) r.scrollTop = 0; });
 addEventListener('resize', einpassen); addEventListener('orientationchange', () => setTimeout(einpassen, 250));
 
 /* ---------- Symbole ---------- */
@@ -939,17 +977,18 @@ const fehlt = (id, i, t, satz) => $(id).innerHTML = kopf(i, t) + `<p class="fehl
 function rahmen() {
   const name = (quelle.name || '').trim(), sicher = document.createElement('span'); sicher.textContent = name;
   $('#gruss').textContent = name ? 'Hey ' + name : 'Hey';
-  $('#ich').innerHTML = `<div class="rund glas" aria-hidden="true">${ico('plus')}</div><div class="rund" id="avatar">${name ? '' : ico('person')}</div>`;
+  $('#ich').innerHTML = `<button id="neu" class="rund glas tipp" aria-label="Training eintragen">${ico('plus')}</button><button class="rund tipp" id="avatar" aria-label="Name und Daten">${name ? '' : ico('person')}</button>`;
+  $('#neu').onclick = () => zeigeEingabe(); $('#avatar').onclick = zeigeProfil;
   if (name) { $('#avatar').textContent = name[0].toUpperCase(); $('#ich').append(sicher); }
-  $('#beispiel').hidden = eigene; $('#beispiel').textContent = planAn ? 'Beispielplan' : 'Beispieldaten';
+  $('#beispiel').hidden = eigene; $('#beispiel').textContent = 'Beispiel · eigene Daten laden';
 }
 {
   ['raster', 'kalender', 'puls', 'herz', 'regler'].forEach((n, i) => {
-    const b = document.createElement(i < 2 ? 'button' : 'div'); b.className = 'nav rund ein ' + (i ? 'glas' : 'an'); b.style.cssText = `--i:${i};--n:${i + 2}`;
-    if (i < 2) { b.setAttribute('aria-label', ['Dashboard', 'Trainingsplan'][i]); b.onclick = () => zeigeAnsicht(i === 1); } else b.setAttribute('aria-hidden', 'true');
+    const b = document.createElement('button'); b.className = 'nav rund ein ' + (i ? 'glas' : 'an'); b.style.cssText = `--i:${i};--n:${i + 2}`;
+    b.setAttribute('aria-label', ['Dashboard', 'Trainingsplan', 'Deine Trainings', 'Puls und Form', 'Vorgaben'][i]); b.onclick = () => i < 2 ? zeigeAnsicht(i === 1) : [zeigeTrainings, zeigePuls, zeigeVorgaben][i - 2]();
     b.innerHTML = ico(n); $('#buehne').insertBefore(b, $('#gruss'));
   });
-  $('#leiste').innerHTML = [['dreh', 'Drehen'], ['lupe', 'Zoom'], ['ebenen', 'Ebenen'], ['uhr', '12 Monate']].map(([i, t]) => `<div class="pille glas">${ico(i)}${t}</div>`).join('');
+  $('#leiste').innerHTML = [['dreh', 'Drehen'], ['lupe', 'Zoom'], ['ebenen', 'Ebenen'], ['uhr', '12 Monate']].map(([i, t]) => `<button class="pille glas" data-g="${i}">${ico(i)}<span>${t}</span></button>`).join('');
 }
 
 /* ---------- Karten ---------- */
@@ -1090,8 +1129,25 @@ function karten() {
 }
 
 /* ---------- Run Galaxy ---------- */
+// Bedienung: Drehen (an/aus oder mit dem Finger ziehen), Zoom, Ebenen, Zeitraum, Stern antippen
+const GAL = { dreh: true, winkel: 0, uhr: 0, letzte: 0, zoom: 1, ebene: 0, monate: 12, wahl: null, finde: null };
+const EBENEN = ['Ebenen', 'Nur Sterne', 'Puls zu hoch'];
+function galaxieMalen() { if (RUHIG) malen.forEach(f => f(0, 1)); }
+function galaxieKnoepfe() {
+  const k = n => $(`#leiste [data-g="${n}"]`), setz = (n, t, an) => { k(n).querySelector('span').textContent = t; k(n).classList.toggle('an', an); k(n).classList.toggle('glas', !an); k(n).setAttribute('aria-pressed', an); };
+  setz('dreh', RUHIG || GAL.dreh ? 'Drehen' : 'Angehalten', !RUHIG && !GAL.dreh); setz('lupe', GAL.zoom === 1 ? 'Zoom' : komma(GAL.zoom, 1) + '-fach', GAL.zoom !== 1); setz('ebenen', EBENEN[GAL.ebene], GAL.ebene > 0); setz('uhr', GAL.monate + ' Monate', GAL.monate !== 12);
+}
+{
+  const c = $('#galaxie'); let start = null;
+  const tu = { dreh: () => { if (RUHIG) GAL.winkel += Math.PI / 6; else GAL.dreh = !GAL.dreh; }, lupe: () => GAL.zoom = { 1: 1.4, 1.4: 1.8, 1.8: 1 }[GAL.zoom], ebenen: () => GAL.ebene = (GAL.ebene + 1) % 3, uhr: () => GAL.monate = { 12: 6, 6: 3, 3: 12 }[GAL.monate] };
+  $('#leiste').querySelectorAll('button').forEach(b => b.onclick = () => { tu[b.dataset.g](); galaxieKnoepfe(); galaxieMalen(); });
+  c.addEventListener('pointerdown', e => { start = { x: e.clientX, y: e.clientY, w: GAL.winkel, zog: false }; try { c.setPointerCapture(e.pointerId); } catch { } });
+  c.addEventListener('pointermove', e => { if (!start) return; const dx = e.clientX - start.x; if (!start.zog && Math.hypot(dx, e.clientY - start.y) < 8) return; start.zog = true; GAL.winkel = start.w + dx * .006; galaxieMalen(); });
+  c.addEventListener('pointerup', e => { const s = start; start = null; if (!s || s.zog || !GAL.finde) return; const r = c.getBoundingClientRect(), k = 1336 / r.width; GAL.finde((e.clientX - r.left) * k, (e.clientY - r.top) * k); });
+  c.addEventListener('pointercancel', () => start = null);
+}
 function galaxie() {
-  const X = W.galaxie, E = $('#etikett'); $('#tip').hidden = true;
+  const X = W.galaxie, E = $('#etikett'); $('#tip').hidden = true; GAL.finde = null; GAL.letzte = 0;
   if (!X) { E.innerHTML = kasten(20, 16, 278, 0, '', '<b style="font-size:20px;font-weight:500">Run Galaxy</b><p class="kl" style="white-space:normal;margin-top:6px">Zu wenige Läufe mit Puls in den letzten 12 Monaten, darum bleibt die Galaxie leer.</p>'); return; }
   E.innerHTML = kasten(20, 14, 200, 0, '', '<h2 style="font-size:20px;font-weight:500;letter-spacing:-.2px">Run Galaxy</h2>') + kasten(20, 41, 220, 0, 'kl', X.G.length + ' Läufe · jeder Lauf ein Stern')
     + kasten(218, 18, 80, 0, 'zahl r', `<span style="color:#ff8145">${zz(X.aus, 'ganz')}</span>`)
@@ -1125,19 +1181,26 @@ function galaxie() {
 
   const neig = .12, cn = Math.cos(neig), sn = Math.sin(neig), F = 2200, mx = 735, my = 196;
   let cw, sw;
-  const proj = (x, y, z) => { const a = x * cw + z * sw, b = z * cw - x * sw, h = y * cn - b * sn, t = b * cn + y * sn, k = F / (F - t); return [mx + a * k, my - h * k, k, t]; };
-  const tip = $('#tip'), Hd = X.held;
-  if (Hd) {
+  const proj = (x, y, z) => { const a = x * cw + z * sw, b = z * cw - x * sw, h = y * cn - b * sn, t = b * cn + y * sn, k = F / (F - t) * GAL.zoom; return [mx + a * k, my - h * k, k, t]; };
+  const tip = $('#tip'); let tw = 0, th = 0;
+  const zeigTip = Hd => {
     const d = vonNr(Hd.nr), lang = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'][d.w];
-    tip.innerHTML = `<b>${lang}, ${d.t}. ${MO[d.m]}</b><br>${komma(Hd.km, 2)} km · ${mmss(Hd.tempo * 60)} /km · ${komma(Hd.hr, 0)} bpm<br>` + (Hd.aus ? '<em>Puls zu hoch</em>' : 'höchster Puls fürs Tempo, noch im Soll');
-    tip.hidden = false;
-  }
-  const tw = tip.offsetWidth, th = tip.offsetHeight;
+    tip.innerHTML = `<b>${lang}, ${d.t}. ${MO[d.m]}</b><br>${komma(Hd.km, 2)} km · ${mmss(Hd.tempo * 60)} /km · ${komma(Hd.hr, 0)} bpm<br>` + (Hd.aus ? '<em>Puls zu hoch</em>' : Hd === X.held ? 'höchster Puls fürs Tempo, noch im Soll' : 'Puls im Soll');
+    tip.hidden = false; tw = tip.offsetWidth; th = tip.offsetHeight;
+  };
+  GAL.wahl = S.find(a => a.held) || null; if (GAL.wahl) zeigTip(GAL.wahl.l);
+  const grenzeZ = () => fz(vorMonaten(W.heute, GAL.monate)), sichtbar = a => (GAL.monate === 12 || a.z >= grenzeZ()) && (GAL.ebene < 2 || a.l.aus);
+  GAL.finde = (x, y) => { // nächster sichtbarer Stern unter dem Finger
+    let best = null, d = 44; for (const a of S) if (a.q && sichtbar(a)) { const n = Math.hypot(a.q[0] - x, a.q[1] - y); if (n < d) { d = n; best = a; } }
+    if (best) { GAL.wahl = best; zeigTip(best.l); galaxieMalen(); }
+  };
+  galaxieKnoepfe();
   const monate = []; { const e = vonNr(z0); for (let i = 1; i <= 12; i++) { const n = tagnr(e.j, e.m + i, 1); if (n <= W.heute) monate.push([MO[(e.m + i) % 12], fz(n)]); } }
   const schrift = '-apple-system,"SF Pro Text",system-ui,sans-serif';
 
   malen.push((t, flug) => {
-    const gier = .42 + (RUHIG ? 0 : Math.PI / 10 * Math.sin(t * 2 * Math.PI / 24)); cw = Math.cos(gier); sw = Math.sin(gier);
+    if (GAL.dreh) GAL.uhr += klemm(t - GAL.letzte, 0, .1); GAL.letzte = t;
+    const gier = .42 + GAL.winkel + (RUHIG ? 0 : Math.PI / 10 * Math.sin(GAL.uhr * 2 * Math.PI / 24)), gz = GAL.monate === 12 ? -Infinity : grenzeZ(); cw = Math.cos(gier); sw = Math.sin(gier);
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, B, H); g.globalCompositeOperation = 'lighter';
     const pos = p => flug >= 1 ? proj(p.x, p.y, p.z) : proj(p.sx + (p.x - p.sx) * flug, p.sy + (p.y - p.sy) * flug, p.sz + (p.z - p.sz) * flug);
 
@@ -1156,19 +1219,21 @@ function galaxie() {
     let lx = -1e9, ly = -1e9; for (const [n, z] of monate) { const q = proj(HX, u, z); if (Math.hypot(q[0] - lx, (q[1] - ly) * 1.6) < 25) continue; lx = q[0]; ly = q[1]; g.textAlign = 'left'; g.fillStyle = 'rgba(236,230,220,.46)'; g.fillText(n, q[0] + 9, q[1] + 4); }
 
     // Staub
-    let f = -1; for (const p of staub) { const q = pos(p); if (p.f !== f) g.fillStyle = farbe[f = p.f]; g.globalAlpha = p.a * (flug < 1 ? .35 + .65 * flug : 1); const s = p.g * q[2]; g.fillRect(q[0] - s / 2, q[1] - s / 2, s, s); }
+    let f = -1; if (!GAL.ebene) for (const p of staub) { if (p.z < gz) continue; const q = pos(p); if (p.f !== f) g.fillStyle = farbe[f = p.f]; g.globalAlpha = p.a * (flug < 1 ? .35 + .65 * flug : 1); const s = p.g * q[2]; g.fillRect(q[0] - s / 2, q[1] - s / 2, s, s); }
 
     // Linie in Zeitfolge
-    const Q = S.map(pos); g.globalAlpha = flug ** 3; g.strokeStyle = `rgba(255,226,186,${.2 * sanft * eng})`; g.lineWidth = .7; g.beginPath(); Q.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.stroke();
+    const Q = S.map(pos); g.globalAlpha = flug ** 3; g.strokeStyle = `rgba(255,226,186,${.2 * sanft * eng})`; g.lineWidth = .7; g.beginPath(); if (!GAL.ebene) { let neu = true; Q.forEach((q, i) => { if (S[i].z < gz) return; neu ? g.moveTo(q[0], q[1]) : g.lineTo(q[0], q[1]); neu = false; }); } g.stroke();
+    tip.style.visibility = GAL.wahl && sichtbar(GAL.wahl) ? '' : 'hidden';
 
     // Sterne mit Tiefenunschärfe: weit weg von der Mitte größer und blasser
     S.forEach((a, i) => {
+      a.q = Q[i]; if (!sichtbar(a)) return;
       const q = Q[i], tief = Math.min(1, Math.abs(q[3]) / 420), puls = a.l.aus && !RUHIG ? 1 + .13 * Math.sin(t * 2.4 + i) : 1, R = a.r * q[2] * (1 + .55 * tief) * puls * 1.55;
       g.globalAlpha = (1 - (a.l.aus ? .25 : .5) * tief) * (a.l.aus ? 1 : sanft); g.drawImage(SP[a.farbe], q[0] - R, q[1] - R, 2 * R, 2 * R);
-      if (a.held) {
+      if (a === GAL.wahl) {
         const e = (RUHIG ? 0 : 1.5 * Math.sin(t * 2.4)) + 19; g.globalAlpha = flug; g.strokeStyle = 'rgba(255,170,124,.95)'; g.lineWidth = 1.4; g.beginPath(); g.arc(q[0], q[1], e, 0, 7); g.stroke();
         // Tooltip bleibt im freien Bereich zwischen Gruß, Etikett und Werkzeugleiste
-        const links = q[0] - 32 - tw > 150, x = 100 + (links ? q[0] - 32 - tw : q[0] + 32), y = klemm(70 + q[1] - th * .8, 124, 372 - th);
+        const links = q[0] - 32 - tw > 150, x = klemm(100 + (links ? q[0] - 32 - tw : q[0] + 32), 100, 1420 - tw), y = klemm(70 + q[1] - th * .8, 124, 372 - th);
         tip.style.transform = `translate(${x}px,${y}px)`; tip.style.opacity = klemm((flug - .8) * 5, 0, 1);
       }
     });
@@ -1248,8 +1313,10 @@ function zeichnePlan() {
   $('#darum').innerHTML = pk('frage', 'Darum dieser Plan') + (P.gruende.length ? P.gruende.map(g => `<div class="g"><b>${g.wert}</b>${g.satz}</div>`).join('') : '<div class="g">Der Wettkampf liegt hinter dir, darum gibt es hier nichts mehr zu steuern.</div>');
 }
 
-function istMinuten(wo) { // tatsächlich trainiert: Aktivitäten der Woche plus von Hand Abgehaktes
-  return summe(P.w.A.filter(a => a.nr >= Math.max(wo.mo, wo.auftakt ? P.startNr ?? wo.mo : wo.mo) && a.nr < wo.mo + 7), a => a.min) + summe(wo.e.filter(x => x.fertig && !x.ist), x => x.min);
+function istMinuten(wo) { // tatsächlich trainiert: Aktivitäten der Woche plus nur Abgehaktes, zu dem es keine Aktivität gibt
+  const A = P.w.A.filter(a => a.nr >= Math.max(wo.mo, wo.auftakt ? P.startNr ?? wo.mo : wo.mo) && a.nr < wo.mo + 7), frei = A.filter(a => !wo.e.some(x => x.ist === a));
+  const nurHaken = wo.e.filter(x => x.fertig && !x.ist).filter(x => { const i = frei.findIndex(a => a.art === x.art); if (i < 0) return true; frei.splice(i, 1); return false; }); // an einem anderen Tag trainiert
+  return summe(A, a => a.min) + summe(nurHaken, x => x.min);
 }
 const sollMinuten = wo => summe(wo.e.filter(x => !x.pause), x => x.min);
 
@@ -1274,7 +1341,7 @@ function maleWeg() {
     s += `<line x1="${a}" x2="${e - 2}" y1="${28}" y2="28" stroke="rgba(255,255,255,.28)" stroke-width="2"/>` + (e - a > (lab.length * 7.5) || tx ? `<text x="${tx ? (a + e) / 2 : a}" y="18" ${tx ? 'text-anchor="middle"' : ''} fill="rgba(236,230,220,.8)">${lab}</text>` : ''); }
   P.wochen.forEach((x, i) => {
     const l = x0(i) + 1.5, b = Math.max(3, br - 4), jetzt = i === P.i0, m = x.vergangen || x.auftakt ? sollMinuten(x) : x.soll, ist = x.mo <= HEUTE ? istMinuten(x) : 0, hh = Math.max(3, h(m)), al = { grundlage: .30, aufbau: .42, spezifisch: .56, taper: .42 }[x.phase] * (x.erholung ? .55 : 1);
-    s += `<rect x="${l}" y="${u - hh}" width="${b}" height="${hh}" rx="${Math.min(5, b / 2)}" fill="${jetzt ? '#F26A2E' : `rgba(244,232,214,${al})`}" ${jetzt ? 'style="filter:drop-shadow(0 0 8px #F26A2E)"' : ''}><title>${woche(x.mo)}: ${std(m)}</title></rect>`;
+    s += `<rect x="${l}" y="${u - hh}" width="${b}" height="${hh}" rx="${Math.min(5, b / 2)}" fill="${jetzt ? '#F26A2E' : `rgba(244,232,214,${al})`}" ${jetzt ? 'style="filter:drop-shadow(0 0 8px #F26A2E)"' : ''}><title>${woche(x.mo)}: ${std(m)}</title></rect><rect data-w="${i}" x="${x0(i)}" y="${o - 14}" width="${br}" height="${u - o + 40}" fill="transparent" style="cursor:pointer"/>`;
     if (x.vergangen && ist) s += `<rect x="${l + b * .25}" y="${u - h(ist)}" width="${b / 2}" height="${h(ist)}" rx="2" fill="#F26A2E"/>`;
     const d = vonNr(x.mo + 6); if (d.m !== alt && d.t <= 7) { if (l + 28 < W2) s += `<text x="${l}" y="${u + 21}" fill="rgba(236,230,220,.72)">${MO[d.m]}</text>`; alt = d.m; }
   });
@@ -1301,15 +1368,70 @@ function zeigeEinheit(id) {
   const hartNeben = wo.e.some(y => y !== x && y.intensiv && x.intensiv && nachbar(vonNr(y.nr).w, vonNr(x.nr).w)) || (x.intensiv && wo.e.some(y => y !== x && y.intensiv && y.nr === x.nr));
   oeffne(`<div class="kopf"><div class="sym">${ico(x.art)}</div><div><h2>${TITEL[x.art + '-' + x.typ]}</h2><div class="leise">${SPORT[x.art]} · ${TAGLANG[vonNr(x.nr).w]}, ${kurz(x.nr)}${x.zeit != null && !rennen ? ', ' + ZEITEN[x.zeit] : ''}</div></div></div>
     ${rennen ? '' : `<div style="font-size:21px;margin-top:8px">${dauer(x.min)}${x.km ? ` <span class="leise">· etwa ${kmText(x)}</span>` : ''}${x.intensiv ? ' <span style="color:#ffa277">· intensiv</span>' : ''}</div>`}
+    ${x.ist ? `<p style="color:#ffb28c">Erfasst: ${istText(x.ist)}</p>` : ''}
     <h3>Aufbau</h3><ol>${D.aufbau.map(a => `<li>${a}</li>`).join('')}</ol><h3>Zielbereich</h3><p>${D.ziel}</p><h3>Warum heute</h3><p>${D.warum}</p>
     ${D.hinweise.length ? `<h3>Hinweis</h3>${D.hinweise.map(h => `<p>${h}</p>`).join('')}` : ''}
     ${kann ? `<h3>Tag in dieser Woche</h3><div class="wahl">${WT.map((t, i) => `<button data-tag="${i}" class="${vonNr(x.nr).w === i ? 'an' : ''}" ${wo.mo + i < HEUTE ? 'disabled' : ''}>${t}</button>`).join('')}</div>${hartNeben ? '<p style="color:var(--am);margin-top:6px">Damit liegen zwei intensive Einheiten zu dicht beieinander. Besser ist ein Tag Abstand.</p>' : ''}` : ''}
-    ${x.pause || rennen ? '' : `<button class="haupt" id="abhaken">${x.fertig ? 'Haken entfernen' : 'Als erledigt abhaken'}</button>`}`, FARBE[x.art]);
+    ${x.pause || rennen ? '' : `<button class="haupt" id="abhaken">${x.fertig ? 'Haken entfernen' : 'Als erledigt abhaken'}</button>${x.ist || x.nr > HEUTE ? '' : '<button class="neben" id="werte">Mit Dauer, Distanz und Puls eintragen</button>'}`}`, FARBE[x.art]);
+  if ($('#werte')) $('#werte').onclick = () => zeigeEingabe(x);
   const neu = () => { planNeu(); speichere(); zeichnePlan(); einpassen(); };
   if ($('#abhaken')) $('#abhaken').onclick = () => { const an = !x.fertig; if (an === !!x.ist) delete Z.haken[id]; else Z.haken[id] = an; neu(); schliesse(); };
   $('#blatt').querySelectorAll('[data-tag]').forEach(b => b.onclick = () => { const t = +b.dataset.tag; if (t === x.tag) delete Z.verschoben[id]; else Z.verschoben[id] = t; neu(); zeigeEinheit(id); });
 }
-$('#buehne').addEventListener('click', e => { const b = e.target.closest('.eh'); if (b) zeigeEinheit(b.dataset.id); });
+$('#buehne').addEventListener('click', e => { const b = e.target.closest('.eh'); if (b) zeigeEinheit(b.dataset.id);
+  const w = e.target.closest('[data-w]'); if (w) { sichtWoche = +w.dataset.w; zeichnePlan(); einpassen(); $('#woche').scrollIntoView({ block: 'nearest', behavior: RUHIG ? 'auto' : 'smooth' }); } // Balken antippen: diese Woche zeigen
+});
+
+/* Training von Hand eintragen, über den Plus-Knopf oder aus einer Einheit heraus */
+const istText = a => [dauer(Math.round(a.s / 60)), a.km ? (a.art === 'schwimmen' ? komma(a.km * 1000, 0) + ' m' : komma(a.km, 2) + ' km') : '', a.hr ? komma(a.hr, 0) + ' bpm' : ''].filter(Boolean).join(' · ');
+const isoTag = n => { const d = vonNr(n); return `${d.j}-${String(d.m + 1).padStart(2, '0')}-${String(d.t).padStart(2, '0')}`; };
+function zeigeEingabe(x) {
+  let art = x ? x.art : 'lauf'; const jetzt = new Date(), hand = (Z.akt || []).filter(a => a.q === 'h').slice(-5).reverse();
+  const feld = (id, t, attr, k = '') => `<label class="${k}">${t}<input id="f-${id}" ${attr}></label>`, z = 'type="text" inputmode="numeric" autocomplete="off" maxlength="3"';
+  const uhr = x && x.zeit != null && x.nr < HEUTE ? ['08:00', '12:00', '18:00'][x.zeit] : String(jetzt.getHours()).padStart(2, '0') + ':' + String(jetzt.getMinutes()).padStart(2, '0');
+  oeffne(`<h2 style="line-height:44px">Training eintragen</h2>${eigene ? '' : '<p class="leise">Mit deinem ersten eigenen Training verschwinden die Beispieldaten. Lade am besten zuerst deinen Export.</p>'}
+    <div class="wahl" id="f-art" role="group" aria-label="Sportart">${['lauf', 'rad', 'schwimmen', 'kraft'].map(a => `<button data-a="${a}" style="height:66px">${ico(a)}${SPORT[a]}</button>`).join('')}</div>
+    <div class="felder">${feld('tag', 'Datum', `type="date" value="${isoTag(x ? x.nr : HEUTE)}" max="${isoTag(HEUTE)}"`, 'halb')}${feld('uhr', 'Beginn', `type="time" value="${uhr}"`, 'halb')}
+      ${feld('h', 'Stunden', z + ' placeholder="0"')}${feld('min', 'Minuten', z + ' placeholder="0"')}${feld('sek', 'Sekunden', z + ' placeholder="0"')}
+      ${feld('km', '<span id="f-kmt"></span>', 'type="text" inputmode="decimal" autocomplete="off" maxlength="7" placeholder="falls bekannt"', 'halb')}${feld('hr', 'Ø-Puls in bpm', z + ' placeholder="falls bekannt"', 'halb')}</div>
+    <p id="fehler" role="alert"></p><button class="haupt" id="speichern" style="margin-top:4px">Eintragen</button>
+    <p class="leise" style="margin-top:12px">Ohne Distanz fehlt ein Lauf in Galaxie und Ghost Mode, ohne Puls zählt nur die Dauer. Kommt dasselbe Training später per Garmin-Export, ersetzt es diesen Eintrag.</p>
+    ${hand.length ? `<h3>Zuletzt von Hand eingetragen</h3>${hand.map((a, i) => `<div class="alt"><span>${WT[vonNr(isoNr(a.d)).w]}, ${kurz(isoNr(a.d))} · ${SPORT[a.art]}<br><span class="leise">${istText(a)}</span></span><button data-weg="${i}">Löschen</button></div>`).join('')}` : ''}`);
+  const f = k => $('#f-' + k), waehle = a => { art = a; $('#f-art').querySelectorAll('button').forEach(b => { b.classList.toggle('an', b.dataset.a === a); b.setAttribute('aria-pressed', b.dataset.a === a); }); f('kmt').textContent = a === 'schwimmen' ? 'Distanz in Metern' : 'Distanz in km'; f('km').closest('label').style.display = a === 'kraft' ? 'none' : ''; };
+  $('#f-art').querySelectorAll('button').forEach(b => b.onclick = () => waehle(b.dataset.a)); waehle(art);
+  const neuRechnen = () => { if (Z.akt && !Z.akt.length) Z.akt = null; rechneAlles(); zeichne(); speichere(); };
+  $('#blatt').querySelectorAll('[data-weg]').forEach(b => b.onclick = () => { // erst nach Bestätigung löschen
+    if (!b.dataset.sicher) { b.dataset.sicher = 1; b.textContent = 'Wirklich?'; b.style.color = '#ff9d8d'; return; }
+    const a = hand[+b.dataset.weg]; Z.akt = Z.akt.filter(y => y !== a); neuRechnen(); zeigeEingabe(); melde('Der Eintrag ist gelöscht.');
+  });
+  $('#speichern').onclick = () => {
+    const e = lesEingabe(art, Object.fromEntries(['tag', 'uhr', 'h', 'min', 'sek', 'km', 'hr'].map(k => [k, f(k).value])));
+    $('#blatt').querySelectorAll('.falsch').forEach(i => i.classList.remove('falsch'));
+    if (e.fehler) { $('#fehler').textContent = e.fehler; e.felder.forEach(k => f(k).classList.add('falsch')); f(e.felder[0]).focus(); return; }
+    const vorhanden = eigene && quelle.akt.some(a => a.d === e.akt.d && a.art === e.akt.art && a.q === 'h');
+    Z.akt = vereine(Z.akt || [], [e.akt]); if (x) delete Z.haken[x.id]; neuRechnen(); schliesse();
+    const da = quelle.akt.some(a => a.q === 'h' && a.d === e.akt.d && a.art === e.akt.art), ein = P.wochen.flatMap(w => w.e).find(y => y.ist && y.ist.q === 'h' && y.ist.d === e.akt.d && y.ist.art === e.akt.art);
+    if (!speicherOk) return; // der Hinweis zum Speicher steht schon da
+    melde(!da ? 'Dieses Training steht schon mit genaueren Werten in deinen Daten, darum zählt der Eintrag nicht extra.' : (vorhanden ? 'Eintrag ersetzt: ' : 'Eingetragen: ') + istText(e.akt) + (ein ? `. Im Plan abgehakt: ${TITEL[ein.art + '-' + ein.typ]}.` : '.'));
+  };
+}
+// Prüft die Eingaben und macht daraus eine Aktivität
+function lesEingabe(art, v) {
+  const nein = (fehler, ...felder) => ({ fehler, felder }), ganz = s => s.trim() === '' ? 0 : /^\d+$/.test(s.trim()) ? +s : NaN;
+  if (!/^\d{4}-\d\d-\d\d$/.test(v.tag)) return nein('Bitte gib ein Datum an.', 'tag');
+  if (isoNr(v.tag) > HEUTE) return nein('Das Datum liegt in der Zukunft.', 'tag'); if (v.tag < '2000') return nein('Bitte prüf das Datum.', 'tag');
+  if (!/^\d\d:\d\d/.test(v.uhr)) return nein('Bitte gib an, wann du begonnen hast.', 'uhr');
+  const [h, m, s] = [ganz(v.h), ganz(v.min), ganz(v.sek)], sek = h * 3600 + m * 60 + s;
+  if (!Number.isFinite(sek)) return nein('Die Dauer braucht ganze Zahlen.', 'h', 'min', 'sek'); if (sek < 60) return nein('Bitte gib eine Dauer von mindestens einer Minute an.', 'min'); if (sek > 86400) return nein('Die Dauer ist länger als ein Tag.', 'h', 'min');
+  let km = null; if (art !== 'kraft' && v.km.trim()) {
+    const t = v.km.trim(); km = art === 'schwimmen' ? (/^\d{1,3}\.\d{3}$/.test(t) ? +t.replace('.', '') : zahl(t)) / 1000 : /^\d+([.,]\d+)?$/.test(t) ? +t.replace(',', '.') : NaN;
+    if (!(km > 0)) return nein('Die Distanz ist keine gültige Zahl.', 'km');
+    const v1 = km / sek * 3600, [lo, hi, wort] = { lauf: [2, 25, 'Laufen'], rad: [4, 80, 'Rad'], schwimmen: [.4, 7.5, 'Schwimmen'] }[art];
+    if (v1 < lo || v1 > hi) return nein(`Distanz und Dauer ergeben ${komma(v1)} km/h. Das passt nicht zu ${wort}, bitte prüf beides.`, 'km', 'min');
+  }
+  const hr = v.hr.trim() ? ganz(v.hr) : null; if (hr != null && !(hr >= 40 && hr <= 230)) return nein('Der Puls muss zwischen 40 und 230 liegen.', 'hr');
+  return { akt: { d: `${v.tag}T${v.uhr.slice(0, 5)}`, art, km: km == null ? null : +km.toFixed(3), s: sek, hr, mx: null, ...(art === 'lauf' && km ? { p: Math.round(sek / km) } : {}), q: 'h' } };
+}
 
 function zeigeVorgaben(oben = 0) {
   const V = Z.vorgaben, an = k => Z.geaendert[k] ? '' : '<em>Annahme</em>', tag = (k, t) => `<div class="zeile"><span>${t}</span>${an(k)}</div><div class="wahl" data-k="${k}">${WT.map((x, i) => `<button data-v="${i}" class="${V[k] === i ? 'an' : ''}">${x}</button>`).join('')}</div>`;
@@ -1329,6 +1451,42 @@ function zeigeVorgaben(oben = 0) {
 }
 $('#vorgaben').onclick = () => zeigeVorgaben();
 
+/* Blätter hinter den übrigen Knöpfen und Karten */
+const LADEN = '<button class="haupt" id="b-wieder">Sicherung laden (.json)</button><button class="neben" id="b-export">Export von Garmin oder WHOOP laden</button>';
+function ladeKnoepfe() { if ($('#b-wieder')) $('#b-wieder').onclick = () => $('#sicherung').click(); if ($('#b-export')) $('#b-export').onclick = () => $('#export').click(); if ($('#b-neu')) $('#b-neu').onclick = () => zeigeEingabe(); }
+function zeigeBeispiel() {
+  oeffne(`<h2 style="line-height:44px">Das sind noch nicht deine Daten</h2><p>Die Läufe und der Plan sind erfunden und zeigen nur, wie die App aussieht. Deine Trainings stecken absichtlich nicht in der Webseite, weil jeder sie öffnen kann.</p>
+    <p style="margin-top:10px">Lade einmal deine Sicherung oder einen Export. Dann rechnet alles mit deinen Werten, und sie bleiben auf diesem Gerät.</p>${LADEN}`); ladeKnoepfe();
+}
+$('#beispiel').onclick = zeigeBeispiel; $('#signet').onclick = () => zeigeAnsicht(false);
+function zeigeProfil() {
+  oeffne(`<h2 style="line-height:44px">Name und Daten</h2><div class="felder" style="margin-top:4px"><label style="grid-column:1/-1">Dein Name<input id="f-name" type="text" maxlength="24" autocomplete="off"></label></div><button class="neben" id="b-name">Name speichern</button>
+    <p class="leise" style="margin-top:12px">${eigene ? 'Die App rechnet mit deinen Daten.' : 'Zurzeit siehst du Beispieldaten.'}</p>${LADEN}`); ladeKnoepfe();
+  $('#f-name').value = (quelle.name || '').trim(); $('#b-name').onclick = () => { Z.name = $('#f-name').value.trim() || null; rechneAlles(); zeichne(); speichere(); schliesse(); };
+}
+const liste = A => A.map(a => `<li>${WT[vonNr(isoNr(a.d)).w]}, ${kurz(isoNr(a.d))}: ${SPORT[a.art]}<br><span class="leise">${istText(a)}</span></li>`).join('');
+function zeigeTrainings() {
+  const A = [...quelle.akt].filter(a => SPORT[a.art]).reverse().slice(0, 20);
+  oeffne(`<h2 style="line-height:44px">Deine Trainings</h2><button class="haupt" id="b-neu" style="margin-top:6px">Training eintragen</button><button class="neben" id="b-export">Export laden</button><h3>${eigene ? 'Zuletzt' : 'Zuletzt (Beispieldaten)'}</h3>${A.length ? `<ol>${liste(A)}</ol>` : '<p>Noch keine Trainings.</p>'}`); ladeKnoepfe();
+}
+function zeigePuls() {
+  const p = W.puls, f = W.form, t = P.w.tempo, le = s => mmss(Math.round(s));
+  oeffne(`<h2 style="line-height:44px">Puls und Form</h2><h3>Puls</h3><p>${!p ? 'Noch keine Läufe.' : p.warum || `Bei lockeren Läufen lag dein Puls ${woche(p.m)} im Schnitt bei ${komma(p.schnitt, 0)} bpm. Als locker zählt ein Lauf bis ${p.grenze} bpm im Schnitt.`}</p>
+    ${t ? `<h3>Lockeres Tempo</h3><p>${le(t.locker[0])} bis ${le(t.locker[1])}\u00a0/km${P.w.pulsLocker ? `, höchstens ${P.w.pulsLocker} bpm` : ''}</p>` : ''}
+    <h3>Form</h3><p>${f ? `${komma(f.skala, 0)} von 100, ${f.wort}. ` : ''}Unter 25 bist du erschöpft, ab 50 bereit, ab 75 ausgeruht. Die Zahl vergleicht dein Training der letzten Tage mit dem der letzten Wochen.</p>`);
+}
+const KARTEN = {
+  aktiv: () => ['Aktivität', 'Die Balken zeigen, an welchem Tag und zu welcher Tageszeit du gelaufen bist. Je länger der Balken, desto länger der Lauf.', W.aktiv ? `<h3>Läufe dieser Karte</h3><ol>${liste(quelle.akt.filter(a => a.art === 'lauf' && isoNr(a.d) >= W.aktiv.mo && isoNr(a.d) < W.aktiv.mo + 7))}</ol>` : ''],
+  dna: () => ['Performance DNA', 'Fitness ist dein Training der letzten Wochen, Ermüdung das der letzten Tage. Je weiter die Stränge auseinanderliegen, desto größer ist dein Rückstand an Erholung.', '<h3>Form heute</h3><p>Fitness minus Ermüdung. Über null bist du erholt, unter null trägst du Müdigkeit mit.</p>'],
+  geist: () => ['Ghost Mode', 'Du gegen dich vor 12 Monaten: Wie lange brauchst du bei gleicher Anstrengung für 10 km? Verglichen werden deine Läufe der letzten 8 Wochen mit denselben Wochen im Vorjahr.', W.geist?.jetzt ? `<h3>Ergebnis</h3><p>Heute ${mmss(W.geist.jetzt.s)}, vor 12 Monaten ${mmss(W.geist.frueher.s)}. ${W.geist.vorsprung < 0 ? 'Du bist gerade langsamer als damals.' : W.geist.vorsprung > 0 ? 'Du bist gerade schneller als damals.' : 'Du bist gleich schnell.'}</p>` : ''],
+  welle: () => ['Training Soundwave', 'Jeder Strich ist ein Lauf der letzten 12 Monate. Je höher der Strich, desto größer die Belastung. Orange sind die härtesten.', W.jahr?.length ? `<h3>Deine längsten Läufe</h3><ol>${liste(quelle.akt.filter(a => a.art === 'lauf' && a.km && isoNr(a.d) > W.welle.vor12).sort((a, b) => b.km - a.km).slice(0, 5))}</ol>` : ''],
+};
+for (const k of ['aktiv', 'dna', 'puls', 'geist', 'welle', 'form']) {
+  const e = $('#' + k), auf = () => { if (!KARTEN[k]) return zeigePuls(); const [t, s, mehr] = KARTEN[k](); oeffne(`<h2 style="line-height:44px">${t}</h2><p>${s}</p>${mehr}`); };
+  e.tabIndex = 0; e.setAttribute('role', 'button'); e.onclick = auf; e.onkeydown = x => { if (x.key === 'Enter' || x.key === ' ') { x.preventDefault(); auf(); } };
+}
+document.addEventListener('touchstart', () => { }, { passive: true }); // Safari zeigt gedrückte Knöpfe nur mit Touch-Empfänger
+
 function krankKlick() {
   const neu = () => { planNeu(); speichere(); zeichnePlan(); einpassen(); };
   if (P.krank) { if (Z.krank.von >= HEUTE) Z.krank = null; else Z.krank.bis = HEUTE; neu(); melde('Schön, dass du wieder da bist. Die nächsten 7 Tage laufen mit halbem Umfang.'); if (!Z.krank) melde('Die Pause ist zurückgenommen.'); return; }
@@ -1343,7 +1501,7 @@ $('#export').onchange = async e => {
   try {
     let neu = []; for (const f of F) for (const t of /\.zip$/i.test(f.name) || /zip/.test(f.type) ? await csvAusZip(await f.arrayBuffer()) : [await f.text()]) neu = vereine(neu, liesDatei(t));
     if (!neu.length) throw new Error('keine Aktivitäten gefunden');
-    const vor = eigene ? quelle.akt.length : 0; Z.akt = vereine(Z.akt || [], neu); rechneAlles(); sichtWoche = null; zeichne(); speichere();
+    const vor = eigene ? quelle.akt.length : 0; Z.akt = vereine(Z.akt || [], neu); rechneAlles(); sichtWoche = null; zeichne(); speichere(); schliesse();
     if (speicherOk) melde(`${neu.length} Aktivitäten gelesen, ${Math.max(0, quelle.akt.length - vor)} neu. Dashboard und Plan sind aktualisiert.`);
   } catch (x) { melde('Die Datei passt nicht: ' + x.message + '. Erwartet wird ein CSV- oder Zip-Export von Garmin, Strava oder WHOOP.'); }
 };
@@ -1363,7 +1521,7 @@ $('#sicherung').onchange = async e => {
 
 function zeigeAnsicht(plan) {
   planAn = plan; document.body.classList.toggle('plan', plan); $('#ansichtname').textContent = plan ? 'Trainingsplan' : 'Dashboard';
-  document.querySelectorAll('button.nav').forEach((b, i) => { const an = (i === 1) === plan; b.classList.toggle('an', an); b.classList.toggle('glas', !an); b.setAttribute('aria-current', an ? 'page' : 'false'); });
+  document.querySelectorAll('button.nav').forEach((b, i) => { const an = (i === 1) === plan && i < 2; b.classList.toggle('an', an); b.classList.toggle('glas', !an); b.setAttribute('aria-current', an ? 'page' : 'false'); });
   rahmen(); $('#rolle').scrollTop = 0; einpassen();
 }
 if (!speicherOk) melde('Hier lässt sich nichts speichern. Die App läuft weiter, vergisst aber beim Schließen deine Änderungen.');

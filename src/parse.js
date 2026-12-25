@@ -120,13 +120,25 @@ function liesWhoop(text) {
 }
 const liesDatei = text => /Workout start time/.test(text.slice(0, 400)) ? liesWhoop(text) : lies(text).akt;
 
-// Fügt Aktivitäten zusammen. Dieselbe Einheit aus zwei Quellen zählt einmal, die mit Distanz gewinnt, sonst die neuere.
+// Fügt Aktivitäten zusammen. Dieselbe Einheit aus mehreren Quellen zählt einmal, in dieser Reihenfolge:
+// Export mit Distanz, von Hand mit Distanz (q: 'h'), WHOOP (q: 'w'), von Hand ohne Distanz.
 function vereine(alt, neu) {
   const min = a => Date.parse(a.d + ':00Z') / 6e4, aus = [...neu];
   for (const a of alt) if (!neu.some(b => b.art === a.art && b.d === a.d && b.q === a.q)) aus.push(a);
-  const fest = aus.filter(a => a.q !== 'w');
-  return aus.filter(a => a.q !== 'w' || !fest.some(b => b.art === a.art && min(b) < min(a) + a.s / 60 + 10 && min(a) < min(b) + (b.s || 0) / 60 + 10))
-    .sort((a, b) => a.d < b.d ? -1 : 1);
+  const rang = a => a.q === 'w' ? 2 : a.q === 'h' ? (a.km ? 1 : 3) : 0;
+  const zugleich = (a, b) => min(b) < min(a) + (a.s || 0) / 60 + 10 && min(a) < min(b) + (b.s || 0) / 60 + 10;
+  // Von Hand ist die Uhrzeit oft ungenau: Dann reicht derselbe Tag mit ähnlicher Dauer
+  const gleich = (a, b) => a.art === b.art && (zugleich(a, b) || ((a.q === 'h') !== (b.q === 'h') && a.d.slice(0, 10) === b.d.slice(0, 10) && Math.abs(a.s - b.s) <= .15 * Math.max(a.s, b.s)));
+  const bleibt = aus.filter(a => rang(a) === 0);
+  for (const r of [1, 2, 3]) {
+    const vergeben = new Set(), stufe = aus.filter(a => rang(a) === r), dazu = [];
+    for (const a of stufe) { // jede Einheit der besseren Quelle verdrängt höchstens eine von Hand eingetragene
+      const b = bleibt.find(b => gleich(a, b) && zugleich(a, b) && !vergeben.has(b)) || bleibt.find(b => gleich(a, b) && !vergeben.has(b));
+      if (!b) dazu.push(a); else if (a.q === 'h' || b.q === 'h') vergeben.add(b);
+    }
+    bleibt.push(...dazu);
+  }
+  return bleibt.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
 }
 
 // Zip-Archive (Strava- oder WHOOP-Export) ohne Bibliothek: holt die passenden CSV-Dateien heraus
