@@ -416,13 +416,23 @@ function rechne(akt, heute) {
 }
 
 // Neustart: Das Dashboard zählt nur Läufe ab dem Tag ab. Ältere liefern den Vergleich und den Ausgangswert für Fitness und Ermüdung
-function seitNeustart(R, heute, ab) {
+// Ghost Mode nach einem Neustart: jede Woche gegen die Woche davor. Verglichen wird das Tempo bei gleichem Puls, umgerechnet auf 10 km.
+// So zählt auch lockeres Laufen fair. Der erste Geist sind die 8 Wochen vor dem Neustart
+function wochenGeist(L, heute, ab, lim) {
+  if (!lim) return { warum: 'Ohne Puls in deinen Läufen lässt sich die gleiche Anstrengung nicht vergleichen.' };
+  const gut = l => l.hr && l.km && l.s >= 600, wert = X => { const g = X.filter(gut); return g.length ? { s: summe(g, l => l.s * l.hr) / summe(g, l => l.km) / lim * 10, n: g.length } : null; }, km = X => summe(X, l => l.km || 0), mo = n => n - vonNr(n).w;
+  const alt = L.filter(l => l.nr < ab && l.nr >= ab - 56), start = wert(alt), wochen = [];
+  for (let m = mo(ab); m <= heute; m += 7) { const X = L.filter(l => l.nr >= Math.max(m, ab) && l.nr < m + 7); wochen.push({ mo: m, km: km(X), min: summe(X, l => l.s) / 60, laeufe: X.length, ...(wert(X) || { s: null }) }); }
+  const mit = wochen.filter(w => w.s), jetzt = mit.at(-1) || null, davor = mit.at(-2) || null, frueher = davor || start;
+  if (!frueher && !jetzt) return { warum: 'Dein erster Lauf mit Puls startet den Wochenvergleich.' };
+  return { woche: true, lim, start, wochen, jetzt: frueher && jetzt, frueher: frueher || jetzt, vorsprung: frueher && jetzt ? Math.round(frueher.s) - Math.round(jetzt.s) : null, diese: jetzt?.mo === mo(heute),
+    damals: davor ? (davor.mo === jetzt.mo - 7 ? 'Woche davor' : woche(davor.mo)) : start ? 'vor dem Start' : 'deine erste Woche' };
+}
+function seitNeustart(R, heute, ab, lim) {
   if (!R.L.length) return R;
   const N = R.L.filter(l => l.nr >= ab), D = { ...R, ab }, vor12 = vorMonaten(heute, 12), J = D.jahr = N.filter(l => l.nr > vor12), mo = n => n - vonNr(n).w, km = X => summe(X, l => l.km || 0);
   if (R.galaxie) { const G = R.galaxie.G, neu = G.filter(l => l.nr >= ab), jung = neu.filter(l => l.nr > heute - 30); D.galaxie = { ...R.galaxie, neu: neu.length, aus: neu.filter(l => l.aus).length, held: jung.length ? jung.reduce((x, l) => l.rest > x.rest ? l : x) : null }; }
-  const frueher = zehnKm(R.L, ab - 1), jetzt = zehnKm(N, heute);
-  D.geist = !frueher ? { warum: 'In den acht Wochen vor deinem Neustart gibt es keine drei Läufe ab 3 km, darum fehlt der Vergleich.' }
-    : { jetzt, frueher, da: Math.min(3, N.filter(l => l.nr > heute - 56 && l.km >= 3 && l.tempo).length), vorsprung: jetzt ? Math.round(frueher.s) - Math.round(jetzt.s) : null };
+  D.geist = wochenGeist(R.L, heute, ab, lim);
   const alle = formkurve(R.L, heute), letzte = alle.at(-1), basis = alle.find(x => x.n === Math.max(ab - 1, heute - 28)) || (ab > heute ? letzte : { f: 0 }), reihe = alle.filter(x => x.n >= ab && x.n > heute - 84);
   D.dna = { reihe: reihe.length ? reihe : [letzte], anteil: Math.min(1, reihe.length / 84), von: Math.max(ab, heute - 83), form: letzte.f - letzte.e, delta: letzte.f - basis.f, seit: heute - 28 < ab, voll: true };
   D.welle = { stark: new Set([...J].sort((x, y) => y.last - x.last).slice(0, Math.round(J.length * .07))), km: km(J), n: J.length, max: Math.max(0, ...J.map(l => l.km || 0)), vor12: Math.max(vor12, ab - 1) };
@@ -483,7 +493,7 @@ if (DATEN?.neu && Z.neu == null) setzeNeustart(DATEN.neu);
 function rechneAlles() {
   eigene = !!(DATEN || Z.akt); // eingebettete und selbst geladene Daten zusammen, sonst Beispieldaten
   quelle = eigene ? { name: Z.name || DATEN?.name, akt: vereine(DATEN?.akt || [], Z.akt || []) } : { ...beispiel(HEUTE), name: Z.name };
-  W0 = rechne(quelle.akt, HEUTE); W = window.WERTE = eigene && Z.neu ? seitNeustart(W0, HEUTE, Z.neu) : W0; planNeu();
+  W0 = rechne(quelle.akt, HEUTE); planNeu(); W = window.WERTE = eigene && Z.neu ? seitNeustart(W0, HEUTE, Z.neu, P.w.pulsLocker || (P.w.maxPuls && Math.floor(P.w.maxPuls * .8))) : W0;
 }
 function planNeu() {
   P = window.PLAN = plane(quelle.akt, HEUTE, W0, Z.vorgaben, Z);
@@ -632,7 +642,7 @@ function karten() {
     const G = W.geist;
     if (G.warum) fehlt('#geist', 'geist', 'Ghost Mode', G.warum);
     else {
-      const offen = !G.jetzt, damals = W.ab ? 'vor dem Start' : 'vor 12 Monaten', a = (G.jetzt || G.frueher).s / 60, b = G.frueher.s / 60, lang = Math.ceil((Math.max(a, b) + 2) / 5) * 5, kurzz = Math.floor((Math.min(a, b) - 2) / 5) * 5;
+      const offen = !G.jetzt, damals = G.damals || 'vor 12 Monaten', heuteT = !G.woche ? 'heute' : G.jetzt && !G.diese ? 'letzte Laufwoche' : 'diese Woche', a = (G.jetzt || G.frueher).s / 60, b = G.frueher.s / 60, lang = Math.ceil((Math.max(a, b) + 2) / 5) * 5, kurzz = Math.floor((Math.min(a, b) - 2) / 5) * 5;
       const ort = m => (lang - m) / (lang - kurzz), cx = 150, cy = 158, r = 132; // links langsam, rechts schnell
       const pt = (f, rr) => { const w = Math.PI * (1 - f); return [cx + rr * Math.cos(w), cy - rr * Math.sin(w)]; };
       let s = '';
@@ -640,18 +650,18 @@ function karten() {
       const [gx, gy] = pt(ort(b), r - 10), [hx, hy] = pt(ort(a), r - 10);
       s += `<circle cx="${gx}" cy="${gy}" r="15" fill="#fff" opacity=".20"/><circle cx="${gx}" cy="${gy}" r="9" fill="#fff" opacity=".62"/>`
         + (offen ? '' : `<circle cx="${hx}" cy="${hy}" r="24" fill="url(#gl)"/><circle cx="${hx}" cy="${hy}" r="10" fill="#F26A2E" stroke="#fff" stroke-width="2"/>`);
-      $('#geist').innerHTML = kopf('geist', 'Ghost Mode', 'letzte 8 Wochen')
+      $('#geist').innerHTML = kopf('geist', 'Ghost Mode', G.woche ? (G.jetzt ? woche(G.jetzt.mo) : 'jede Woche neu') : 'letzte 8 Wochen')
         + '<div id="reihe" aria-hidden="true">' + ['uhr', 'herz', 'berg', 'blitz', 'puls', 'flagge', 'ziel'].map(i => `<span>${ico(i)}</span>`).join('') + '</div>'
-        + `<svg style="left:20px;top:150px;overflow:visible" width="300" height="190" viewBox="0 0 300 190" role="img" aria-label="Tacho: ${offen ? 'heute noch offen' : 'heute ' + mmss(G.jetzt.s)}, ${damals} ${mmss(G.frueher.s)} über 10 km"><defs><radialGradient id="gl"><stop offset="0" stop-color="#ff8a4c" stop-opacity=".9"/><stop offset="1" stop-color="#F26A2E" stop-opacity="0"/></radialGradient></defs>${s}</svg>`
-        + kasten(20, 232, 300, 0, 'm', '<span style="font-size:14px;color:rgba(244,241,236,.78)">' + (offen ? 'Läufe ab 3 km' : 'Vorsprung') + '</span>')
-        + kasten(20, 252, 300, 0, 'm', `<span style="font-size:50px;line-height:58px;font-weight:500;letter-spacing:-1.8px;font-variant-numeric:tabular-nums">${offen ? G.da + ' von 3' : zz(G.vorsprung, 'vzzeit')}</span>`)
+        + `<svg style="left:20px;top:150px;overflow:visible" width="300" height="190" viewBox="0 0 300 190" role="img" aria-label="Tacho: ${offen ? heuteT + ' noch offen' : heuteT + ' ' + mmss(G.jetzt.s)}, ${damals} ${mmss(G.frueher.s)} über 10 km"><defs><radialGradient id="gl"><stop offset="0" stop-color="#ff8a4c" stop-opacity=".9"/><stop offset="1" stop-color="#F26A2E" stop-opacity="0"/></radialGradient></defs>${s}</svg>`
+        + kasten(20, 232, 300, 0, 'm', '<span style="font-size:14px;color:rgba(244,241,236,.78)">' + (offen ? 'noch kein Vergleich' : 'Vorsprung') + '</span>')
+        + kasten(20, 252, 300, 0, 'm', `<span style="font-size:50px;line-height:58px;font-weight:500;letter-spacing:-1.8px;font-variant-numeric:tabular-nums">${offen ? '–' : zz(G.vorsprung, 'vzzeit')}</span>`)
         + kasten(20, 318, 60, 0, 'kl', lang + ':00') + kasten(260, 318, 60, 0, 'kl r', kurzz + ':00')
-        + kasten(80, 318, 180, 0, 'kl m', offen ? 'dann startet der Vergleich' : G.vorsprung < 0 ? 'heute langsamer' : G.vorsprung > 0 ? 'heute schneller' : 'gleich schnell')
-        + kasten(28, 366, 140, 0, '', `<div class="kl"><i class="pkt" style="background:var(--or);box-shadow:0 0 10px var(--or)"></i>heute</div><div class="zahl" style="margin-top:3px">${offen ? '–' : mmss(G.jetzt.s)}</div>`)
+        + kasten(80, 318, 180, 0, 'kl m', offen ? (G.start ? 'ab dem ersten Lauf mit Puls' : 'ab der zweiten Laufwoche') : (G.vorsprung ? (G.woche ? '' : 'heute ') + (G.vorsprung < 0 ? 'langsamer' : 'schneller') : 'gleich schnell') + (G.woche && G.vorsprung ? ' als zuletzt' : ''))
+        + kasten(28, 366, 140, 0, '', `<div class="kl"><i class="pkt" style="background:var(--or);box-shadow:0 0 10px var(--or)"></i>${heuteT}</div><div class="zahl" style="margin-top:3px">${offen ? '–' : mmss(G.jetzt.s)}</div>`)
         + kasten(172, 366, 140, 0, 'r', `<div class="kl"><i class="pkt" style="background:rgba(255,255,255,.62)"></i>${damals}</div><div class="zahl" style="margin-top:3px;opacity:.72">${mmss(G.frueher.s)}</div>`)
         + '<div style="left:28px;right:28px;top:440px;height:1px;background:rgba(255,255,255,.16)"></div>'
-        + kasten(20, 458, 300, 0, 'm', '<span style="font-size:17px;font-weight:500">Du gegen dich ' + damals + '</span>')
-        + kasten(20, 484, 300, 0, 'kl m', '10 km, gleiche Anstrengung').replace('kl m" style="', 'kl m" style="color:rgba(244,241,236,.72);');
+        + kasten(20, 458, 300, 0, 'm', '<span style="font-size:17px;font-weight:500">Du gegen dich ' + (G.damals === 'Woche davor' ? 'in der Woche davor' : G.woche && G.damals !== 'vor dem Start' ? 'vom ' + G.damals : damals) + '</span>')
+        + kasten(20, 484, 300, 0, 'kl m', G.woche ? '10 km, umgerechnet auf Puls ' + G.lim : '10 km, gleiche Anstrengung').replace('kl m" style="', 'kl m" style="color:rgba(244,241,236,.72);');
     }
   }
 
