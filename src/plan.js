@@ -6,7 +6,7 @@ const ZIEL = {
   wechsel: [5, 10], // Minuten, Annahme
   start: '2026-12-26' // Eigene Daten zählen ab hier, Älteres bleibt ausgeblendet. Änderbar unter Vorgaben, Neustart
 };
-const VORGABEN = { std: 12, tage: 6, rad: 5, lauf: 6, ruhe: 0, lang: 10, weit: 38 }; // Tage: 0 = Montag, lang = erster und weit = längster langer Lauf in km
+const VORGABEN = { std: 12, tage: 6, rad: 5, lauf: 6, ruhe: 0, lang: 10, weit: 21 }; // Tage: 0 = Montag, lang = erster und weit = längster langer Lauf in km
 
 /* ---------- Teil 6: Regeln ---------- */
 const REGEL = { plus: 1.08, erholung: .65, taper: [.6, .4], anteil: { schwimmen: .16, rad: .455, lauf: .385 }, langPlus: 1.5, langSpez: 22, langErholung: .65, kurz: [75, 100], radMax: 85, radZeit: 180, radPlus: 10, schwimmMax: 2.75, hart: .2, kraft: 30 };
@@ -148,7 +148,7 @@ function bauWoche(M, o, w) {
     const rest = E - r, q = z.schwimmen / (z.schwimmen + z.rad); nS = o.drei && o.s3 && rest >= minS * 3 / .4 ? 3 : 2; s = klemm(Math.max(rest * q, Math.min(minS * (nS - 1) + maxS * o.langS, rest * (spez ? .4 : .33))), minS * nS, rest * .4); b = rest - s; nB = o.b3 && b >= (o.klein ? 80 : 110) ? 3 : 2;
     // Die lange Radeinheit wächst bis 3 Stunden, was dann übrig ist, bekommt das Schwimmen
     const grenzeR = Math.min(REGEL.radZeit, REGEL.radMax / w.kmh * 60, o.maxRad / w.kmh * 60), neben = nB === 3 ? klemm(b * .24, 15, 45) : klemm(b * .4, 15, 60); langR = Math.min(b - neben * (nB - 1), grenzeR);
-    const zuviel = b - langR - (nB - 1) * 60; if (zuviel > 0) { const mehr = Math.min(zuviel, Math.max(0, maxS + 35 * (nS - 1) - s)); s += mehr; b -= mehr; }
+    const zuviel = b - langR - (nB - 1) * 50; if (zuviel > 0) { const mehr = Math.min(zuviel, Math.max(0, maxS + 55 * (nS - 1) - s)); s += mehr; b -= mehr; }
   }
   if (o.rennwoche) {
     const nS = s >= 50 ? 2 : 1, nB = b >= 70 ? 2 : 1;
@@ -290,7 +290,7 @@ function plane(akt, heute, W, V, Z) {
     const plan6 = (a, k) => geht && !offen[a] && i - zuletzt[a] >= 3 && bis >= 4 && (bis - k) % 6 === 0;
     // In der laufenden Woche bleiben die Tests, wo sie standen, sonst verrutschten die übrigen Einheiten
     const hatte = a => g.e.some(x => x.typ === 'test' && x.art === a), einst = i === i0 && g?.fest ? { erst: hatte('lauf'), test: hatte('lauf'), testS: hatte('schwimmen'), testR: hatte('rad') } : { erst: erst('lauf'), test: erst('lauf') || i >= 3 && plan6('lauf', 4), testS: w.neu && (erst('schwimmen') || plan6('schwimmen', 4)), testR: w.neu && (erst('rad') || plan6('rad', 2)) };
-    const plan = nochBis(bis), naechster = ersterLauf ? maxLauf : Math.min(maxLauf + langSchritt(maxLauf), Math.max(w.langStart, maxLauf, 0, Math.min(plan ? weit - REGEL.langPlus : weit, weit - REGEL.langPlus * plan + 3)));
+    const plan = nochBis(bis), naechster = ersterLauf || maxLauf >= weit ? maxLauf : maxLauf + Math.min(langSchritt(maxLauf), Math.ceil((weit - maxLauf) / (plan + (weit >= 28 && plan > 1 ? 0 : 1)) * 2 - .01) / 2);
     const spez = phase === 'spezifisch' || phase === 'taper', basisL = spez ? Math.min(maxLauf, REGEL.langSpez) : erholung ? maxLauf : plan === 1 && weit >= 28 && maxLauf >= weit - 4 ? Math.round(weit * .8) : Math.min(weit, naechster), // vor dem längsten Lauf eine leichtere Woche
       lauf = Math.max(2, erholung ? basisL * REGEL.langErholung : phase === 'taper' ? basisL * REGEL.taper[0] : basisL), drei = i >= 5 || bis < 14, wechselT = bis % 2 === 1, kurz = drei ? Math.min(REGEL.kurz[1], 60 + 2 * i) : 45 + 5 * klemm(i - 1, 0, 2); // in den ersten Wochen je 2 Läufe und Schwimmeinheiten, dann 3
     const o = { phase, erholung, rennwoche, sonntagHart, renntag: rennNr - rennMo, anteil, kraft: dabei.kraft && phase !== 'taper', s3: dabei.s3, b3: dabei.b3, klein: phase === 'taper' || erholung,
@@ -298,7 +298,7 @@ function plane(akt, heute, W, V, Z) {
       drei, koppel: drei && !erholung && !auftakt && phase !== 'taper' && !wechselT, koppelLang: lauf <= REGEL.langSpez, laufHart: erholung || !drei ? null : phase === 'taper' ? 'reiz' : wechselT && !auftakt && lauf < 30 ? (phase === 'spezifisch' ? 'ziel' : 'schwelle') : null, // Tempo und Koppellauf im Wechsel, neben sehr langen Läufen bleibt der Rest locker
       ...einst, // etwa alle 6 Wochen ein Testlauf, zuletzt 4 Wochen vor dem Wettkampf
       radHart: !erholung && !auftakt && (i >= 2 || bis < 14),
-      langS: Math.min(1, phase === 'spezifisch' ? 1 - .06 * (bis - 2) : .33 + .02 * Math.max(0, i - 4)) }; // die harte Radeinheit beginnt nach der ersten vollen Woche
+      langS: Math.min(1, phase === 'spezifisch' ? 1 - .06 * (bis - 2) : .33 + .025 * Math.max(0, i - 4)) }; // die harte Radeinheit beginnt nach der ersten vollen Woche
     if (stand == null && o.klein === false && M < 170) o.klein = true;
     const e = bauWoche(M, o, w); legeTage(e, V, w, o); e.forEach(x => { if (x.typ === 'test') { if (!verpasst(x.art)) offen[x.art] = false; zuletzt[x.art] = i; } });
     e.forEach(x => { x.id = mo + '-' + x.slot; x.km = kmVon(x, w); delete x.lang; });
@@ -334,6 +334,9 @@ function plane(akt, heute, W, V, Z) {
   P.gruende = gruende(P); return P;
 }
 
+// Um wie viel der lange Lauf von einer Belastungswoche zur nächsten wächst
+const schritte = P => { let m = 0; const d = []; for (const w of P.wochen) { const x = w.e.find(x => x.slot === 'll'); if (!x) continue; if (m && x.km > m) d.push(x.km - m); m = Math.max(m, x.km); } const z = k => komma(k, k % 1 ? 1 : 0), a = Math.min(...d), b = Math.max(...d); return !d.length ? 'langsam' : a === b ? `um ${z(a)} km` : `um ${z(a)} bis ${z(b)} km`; };
+
 // Der längste Lauf im Plan
 const gipfel = P => P.wochen.flatMap(x => x.e).filter(x => x.slot === 'll').reduce((a, x) => x.km > a.km ? x : a, { km: 0, nr: P.heute });
 
@@ -353,7 +356,7 @@ function gruende(P) {
   if (P.erfuellt) add(80, `${Math.round(P.erfuellt * 100)} % erledigt`, 'So viel hast du in den letzten Wochen vom Plan geschafft. Der Umfang geht von dort weiter.');
   const T = w.neu ? einstufung(P) : [];
   if (T.length) add(75, 'Einstufung', `${T.map(x => `${TITEL[x.art + '-test'].replace(/ \d.*/, '')} am ${kurz(x.nr)}`).join(', ').replace(/, ([^,]*)$/, ' und $1')}. ${T.length > 1 ? 'Sie messen' : 'Er misst'}, was für dich locker ist.`);
-  if (w.neu && P.i0 < 5) { const g = gipfel(P); add(72, `Langer Lauf: ${komma(w.langStart, 0)} auf ${komma(g.km, g.km % 1 ? 1 : 0)} km`, `Pro Belastungswoche 1 bis 1,5 km mehr, jede 4. Woche ruhiger. Der längste steht am ${kurz(g.nr)} an.`); }
+  if (w.neu && P.i0 < 5) { const g = gipfel(P); add(72, `Langer Lauf: ${komma(w.langStart, 0)} auf ${komma(g.km, g.km % 1 ? 1 : 0)} km`, `Er wächst je Belastungswoche ${schritte(P)}, jede 4. Woche ist ruhiger. Der längste steht am ${kurz(g.nr)} an.`); }
   else if (P.i0 < 5) { const ein = [w.einstieg.rad && 'Rad', w.einstieg.schwimmen && 'Schwimmen'].filter(Boolean); add(70, `Langer Lauf ab ${komma(w.langStart, w.langStart % 1 ? 1 : 0)} km`, `Dafür startet das Laufen mit ${Math.round(w.start.lauf)} min pro Woche, vorher waren es ${Math.round(w.mittelLauf)}. ${ein.length ? ein.join(' und ') + ' starten mit Einstiegswerten, zusammen ' : 'Mit allen Sportarten '}${std(P.anfang)}.`.replace(/^(.*)(Rad|Schwimmen) starten/, (m, a, b) => ein.length === 1 ? a + b + ' startet' : m)); }
   if (w.tempo) add(60, `10 km in ${mmss(w.zehn)}`, `Daraus kommt dein lockeres Tempo: ${mmss(w.tempo.locker[0])} bis ${mmss(w.tempo.locker[1])}\u00a0/km${w.pulsLocker ? `, höchstens ${w.pulsLocker} bpm` : ''}.`);
   if (w.ampel === 'grün') add(50, `Form ${w.form}, grün`, 'Du bist ausgeruht genug, das Training läuft wie geplant.');
@@ -377,7 +380,7 @@ function details(x, P, wo) {
   const zehn = T ? (w.neu ? `Dein Testlauf entspricht ${mmss(w.zehn)} auf 10 km, daraus kommt das Tempo.` : `Dein Stand von ${mmss(w.zehn)} auf 10 km legt das Tempo fest.`) : kommt('lauf') || woche;
   switch (k) {
     case 'lauf-locker': d.aufbau = [`${ein} min sehr locker einlaufen`, `${haupt} min gleichmäßig locker`, `${aus} min austrudeln`]; d.ziel = lock; d.warum = zehn; break;
-    case 'lauf-lang': d.aufbau = [`${ein} min sehr locker einlaufen`, `${haupt} min ruhig und gleichmäßig, Gehpausen sind erlaubt`, `${aus} min austrudeln`]; d.ziel = lock; { const g = gipfel(P), kz = k => komma(k, k % 1 ? 1 : 0); d.warum = `Der lange Lauf wächst in jeder Belastungswoche um 1 bis 1,5 km, jede vierte Woche ist er kürzer. Der längste mit ${kz(g.km)} km steht am ${kurz(g.nr)} an. Er wächst nur, wenn du den letzten auch gelaufen bist.`; }
+    case 'lauf-lang': d.aufbau = [`${ein} min sehr locker einlaufen`, `${haupt} min ruhig und gleichmäßig, Gehpausen sind erlaubt`, `${aus} min austrudeln`]; d.ziel = lock; { const g = gipfel(P), kz = k => komma(k, k % 1 ? 1 : 0); d.warum = `Der lange Lauf wächst in jeder Belastungswoche ${schritte(P)}, jede vierte Woche ist er kürzer. Der längste mit ${kz(g.km)} km steht am ${kurz(g.nr)} an. Er wächst nur, wenn du den letzten auch gelaufen bist.`; }
       if (x.km >= 16) d.hinweise.push('Nimm Wasser mit und iss ab der ersten Stunde 30 bis 60 g Kohlenhydrate pro Stunde.'); if (x.km >= 25) d.hinweise.push('Geh alle 10 Minuten eine Minute. Bei Schmerzen, die beim Laufen stärker werden, brich ab. Plan danach zwei ruhige Tage ein.'); break;
     case 'lauf-koppel': d.aufbau = ['Direkt nach dem Rad umziehen und loslaufen', `${m - 5} min locker, die ersten Minuten bewusst ruhig`, '5 min gehen']; d.ziel = lock; d.warum = 'Jede zweite Woche läufst du direkt nach dem Rad. So lernt dein Körper den Wechsel, der im Wettkampf auf dich wartet.'; break;
     case 'lauf-schwelle': case 'lauf-ziel': { const z = k === 'lauf-ziel'; d.aufbau = [`${teil(.25)} min einlaufen mit 3 Steigerungen`, `${satz(x.hart)} ${z ? 'im Zieltempo' : 'an der Schwelle'}, dazwischen 2 min traben`, 'Den Rest locker auslaufen']; d.ziel = T ? tp(z ? 'ziel' : 'schwelle') + (z ? pz(.8, .86) : pz(.86, .91)) : z ? 'Gefühl 6 von 10' : 'Gefühl 7 von 10'; d.warum = form ? `${form}, darum ist heute etwas Intensives erlaubt.` : zehn; break; }
