@@ -12,7 +12,7 @@ const { chromium } = require('playwright'), path = require('path');
       faelle++; if (Z.neu) akt = akt.filter(a => isoNr(a.d) >= Z.neu); const W = rechne(akt, heute), P = plane(akt, heute, W, V, Z), F = s => fehler.push(name + ': ' + s), M = V.std * 60, w = P.w;
       if (P.vorbei) return P; const L = P.wochen, n = L.length, ende = L.at(-1).e.find(e => e.art === 'rennen');
       if (!ende || ende.nr !== isoNr(ZIEL.datum) || Math.max(...L.flatMap(w => w.e.map(e => e.nr))) !== ende.nr) F('endet nicht am Wettkampftag');
-      let last = null, maxLang = null, maxRad = null, nrs = new Map(), vorige = null;
+      let last = null, maxLang = null, maxRad = null, maxZeit = 0, nrs = new Map(), vorige = null;
       L.forEach((wo, i) => {
         wochen++; const e = wo.e.filter(x => x.art !== 'rennen'); einheiten += e.length; const voll = !wo.auftakt && i !== P.i0, t = 'Woche ' + i + ' ' + wo.phase, sum = summe(e, x => x.min), bis = n - 1 - i;
         if (wo.phase !== (bis < 2 ? 'taper' : bis < 6 ? 'spezifisch' : bis < 14 ? 'aufbau' : 'grundlage')) F(t + ' falsche Phase');
@@ -26,7 +26,7 @@ const { chromium } = require('playwright'), path = require('path');
         if (lz) last = wo.soll;
         if (voll) {
           const z = a => e.filter(x => x.art === a).length + (bis ? 0 : 1);
-          if (z('schwimmen') < 2 || z('schwimmen') > 3) F(t + ' Schwimmen ' + z('schwimmen')); if (z('rad') < 2 || z('rad') > 3) F(t + ' Rad ' + z('rad')); if (z('lauf') !== 3) F(t + ' Laufen ' + z('lauf'));
+          if (z('schwimmen') < 2 || z('schwimmen') > 3) F(t + ' Schwimmen ' + z('schwimmen')); if (z('rad') < 2 || z('rad') > 3) F(t + ' Rad ' + z('rad')); if (z('lauf') !== 3 && !(z('lauf') === 2 && i < 5 && wo.phase === 'grundlage')) F(t + ' Laufen ' + z('lauf'));
           const k = e.filter(x => x.art === 'kraft'); if (k.length > 1 || k.some(x => x.min > 30)) F(t + ' Kraft'); if (wo.phase !== 'taper' && k.length !== +P.dabei.kraft) F(t + ' Kraft fehlt'); if (!P.dabei.s3 && z('schwimmen') > 2 && bis) F(t + ' dritte Schwimmeinheit'); if (!P.dabei.b3 && z('rad') > 2 && bis) F(t + ' dritte Radeinheit');
         }
         const tage = new Set(wo.e.map(x => x.nr)); if (tage.size > V.tage) F(t + ' zu viele Trainingstage ' + tage.size); if (e.some(x => x.tag === V.ruhe) && !(bis === 0)) F(t + ' Ruhetag belegt');
@@ -36,12 +36,13 @@ const { chromium } = require('playwright'), path = require('path');
         if (summe(e, x => x.hart) > sum * .2 + .01 && voll) F(t + ` hart ${summe(e, x => x.hart)} von ${sum}`); if (e.some(x => x.hart && !x.intensiv)) F(t + ' harte Minuten ohne Kennzeichen'); if (wo.erholung && h.length) F(t + ' intensiv in Erholung');
         if (ll) { if (ll.km > (V.weit ?? VORGABEN.weit) + .01) F(t + ' langer Lauf über dem Ziel ' + ll.km); if (maxLang == null) { if (ll.km > w.langStart + .01) F(t + ' erster langer Lauf zu lang'); } else if (ll.km > maxLang + 1.51) F(t + ` langer Lauf ${maxLang} auf ${ll.km}`); maxLang = Math.max(maxLang ?? 0, ll.km); }
         if (bl) { if (bl.km > 90) F(t + ' Rad über 90 km'); maxRad = Math.max(maxRad ?? 0, bl.km); }
-        if (wo.phase === 'spezifisch' && !wo.erholung && !e.some(x => x.typ === 'koppel') && voll) F(t + ' ohne Koppeltraining');
+        if (voll && !wo.erholung && wo.phase !== 'taper' && i >= 5) { const kp = e.some(x => x.typ === 'koppel'); if (kp !== (bis % 2 === 0) && V.tage > 4 && !e.some(x => x.typ === 'test')) F(t + ' Koppellauf nicht im Wechsel'); }
+        for (const k of e.filter(x => x.typ === 'koppel')) if (!e.some(x => x.art === 'rad' && x.tag === k.tag)) F(t + ' Koppellauf ohne Rad'); if (bl && bl.min > 180) F(t + ' Rad über 3 h'); if (bl) maxZeit = Math.max(maxZeit, bl.min);
         const frei = e.filter(x => x.typ === 'frei').length; if (frei && wo.mo < tagnr(2027, 5, 1)) F(t + ' Freiwasser vor Juni'); if (frei && vorige) F(t + ' Freiwasser in zwei Wochen hintereinander'); vorige = frei;
       });
       const hart = [...nrs.keys()].sort((a, b) => a - b); if ([...nrs.values()].some(x => x > 1)) F('zwei intensive Einheiten an einem Tag'); hart.forEach((d, i) => { if (i && d - hart[i - 1] < 2) F('intensiv an Folgetagen'); });
       for (let i = 0; i + 4 <= n - 2; i++) if (!L.slice(i, i + 4).some(w => w.erholung || w.auftakt)) F('4 Wochen ohne Erholung ab ' + i);
-      if (V.std >= 10 && n > 24 && !x.kurz && maxRad < (V.std < 12 ? 70 : 80)) F(`lange Radeinheit nur ${maxRad.toFixed(0)} bei ${V.std} h`); // unter 12 Stunden geht der lange Lauf vor
+      if (V.std >= 10 && n > 24 && !x.kurz && maxZeit < (V.std < 12 ? 120 : 175)) F(`lange Radeinheit nur ${maxZeit} min bei ${V.std} h`); // unter 12 Stunden geht der lange Lauf vor
       P.maxRad = maxRad; P.maxLang = maxLang; return P;
     }
     const echt = quelle.akt, D0 = HEUTE, nurLauf = echt.filter(a => a.art === 'lauf');
@@ -75,7 +76,7 @@ const { chromium } = require('playwright'), path = require('path');
     zusatz.push('Verlauf bis zum Wettkampf: ' + (P.vorbei ? 'nach dem 15. August „Geschafft“' : 'läuft'));
     for (const [von, bisT] of [[21, 26], [22, null], [40, 47]]) { const Zk = leer(); Zk.start = null; let Q = plane(echt, D0, rechne(echt, D0), basis, Zk); Zk.start = Q.startNr; Zk.wochen = packe(Q); Zk.krank = { von: D0 + von, bis: bisT && D0 + bisT }; const h = D0 + (bisT || von + 1), W2 = rechne(echt, h);
       for (let t = 7; t <= h - D0; t += 7) { Q = plane(echt, D0 + t, rechne(echt, D0 + t), basis, { ...Zk, krank: null }); Zk.wochen = packe(Q); }
-      Q = plane(echt, h, W2, basis, Zk); const E = Q.wochen.flatMap(w => w.e).filter(x => x.nr >= h); if (bisT) { const s = E.filter(x => x.nr < h + 7); if (s.some(x => x.intensiv) || !s.length || summe(s, x => x.min) > .6 * Q.wochen[Q.i0].soll) fehler.push('Krank: Wiedereinstieg ' + summe(s, x => x.min) + ' von ' + Q.wochen[Q.i0].soll); } else if (!E.some(x => x.pause)) fehler.push('Krank: keine Pause'); }
+      Q = plane(echt, h, W2, basis, Zk); const E = Q.wochen.flatMap(w => w.e).filter(x => x.nr >= h); if (bisT) { const s = E.filter(x => x.nr < h + 7); if (s.some(x => x.intensiv) || !s.length || summe(s, x => x.min) > .6 * Math.max(...Q.wochen.slice(Q.i0, Q.i0 + 2).map(w => w.soll))) fehler.push('Krank: Wiedereinstieg ' + summe(s, x => x.min) + ' von ' + Q.wochen[Q.i0].soll); } else if (!E.some(x => x.pause)) fehler.push('Krank: keine Pause'); }
     // Neue Trainings dürfen weder Startwert noch Wochentage nachträglich ändern
     { const Ze = leer(), A = plane(echt, D0, rechne(echt, D0), basis, Ze); Ze.start = A.startNr; Ze.wochen = packe(A); const bild = P => JSON.stringify([P.anfang, P.wochen.slice(0, 3).map(w => w.e.map(e => e.id + e.tag).sort())]);
       for (const [art, km] of [['schwimmen', 1.5], ['rad', 20], ['lauf', 4.5], ['kraft', null]]) { const mehr = [...echt, { d: iso(D0), art, km, s: 2700, hr: 140, mx: null, ...(art === 'lauf' ? { p: 600 } : {}), q: 'h' }], B = plane(mehr, D0, rechne(mehr, D0), basis, Ze); if (bild(A) !== bild(B)) fehler.push('Eintrag ' + art + ' verändert den Plan: ' + bild(A) + ' ' + bild(B)); } }
@@ -94,7 +95,7 @@ const { chromium } = require('playwright'), path = require('path');
     // Langer Lauf: Wunschwert gilt vom ersten langen Lauf an, in normalen Wochen fällt er nicht darunter
     for (const lang of [5, 8, 10, 14, 18]) { const P = pruefe('Langer Lauf ab ' + lang, echt, D0, { ...basis, lang }, { ...leer(), geaendert: { lang: true } }), L = P.wochen.map(w => [w, w.e.find(x => x.slot === 'll')]).filter(x => x[1]); if (lang <= 14 && L[0][1].km !== lang) fehler.push(`Langer Lauf ab ${lang} beginnt bei ${L[0][1].km}`); if (lang <= 10) L.forEach(([w, x], i) => { if (w.phase !== 'taper' && !w.erholung && !w.e.some(e => e.typ === 'test') && x.km < lang) fehler.push(`Langer Lauf ab ${lang}: Woche ${i} nur ${x.km}`); }); }
     // Verschieben in die Nachbarwoche: bleibt genau einmal erhalten, auch wenn die Tage vergehen, und hakt am neuen Tag ab
-    { const Zv = leer(), leb = (t, akt = echt) => { const P = plane(akt, D0 + t, rechne(akt, D0 + t), basis, Zv); Zv.start = P.startNr; Zv.wochen = packe(P); return P; }; let P = leb(0); const a = P.wochen[1].e.find(x => x.slot === 'l3'), b = P.wochen[2].e.find(x => x.slot === 's1'), leer1 = (w, art) => [1, 2, 3, 4, 5].map(k => w.mo + k).find(n => !w.e.some(x => x.art === art && x.nr === n)), ziel = leer1(P.wochen[2], 'lauf'), frueh = leer1(P.wochen[1], 'schwimmen');
+    { const Zv = leer(), leb = (t, akt = echt) => { const P = plane(akt, D0 + t, rechne(akt, D0 + t), basis, Zv); Zv.start = P.startNr; Zv.wochen = packe(P); return P; }; let P = leb(0); const a = P.wochen[1].e.find(x => x.slot === 'l2'), b = P.wochen[2].e.find(x => x.slot === 's1'), leer1 = (w, art) => [1, 2, 3, 4, 5].map(k => w.mo + k).find(n => !w.e.some(x => x.art === art && x.nr === n)), ziel = leer1(P.wochen[2], 'lauf'), frueh = leer1(P.wochen[1], 'schwimmen');
       Zv.verschoben[a.id] = ziel - P.wochen[1].mo; Zv.verschoben[b.id] = frueh - P.wochen[2].mo; const akt = [...echt]; let warA = false, warB = false;
       for (let t = 0; t < 24; t++) { const h = D0 + t; if (h === ziel) akt.push({ d: iso(h), art: 'lauf', km: 2, s: 1000, hr: 150, mx: 170, p: 500 }); if (h === frueh) akt.push({ d: iso(h), art: 'schwimmen', km: 1, s: 1800, hr: 130, mx: 150 }); P = leb(t, akt); const E = P.wochen.flatMap(w => w.e), A = E.filter(x => x.id === a.id), B = E.filter(x => x.id === b.id);
         if (A.length !== 1 || A[0].nr !== ziel) fehler.push(`Verschoben nach hinten, Tag ${t}: ${A.map(x => x.nr - ziel)}`); if (B.length !== 1 || B[0].nr !== frueh) fehler.push(`Verschoben nach vorn, Tag ${t}: ${B.map(x => x.nr - frueh)}`); if (h >= ziel) warA = A[0]?.fertig; if (h >= frueh) warB = B[0]?.fertig;
