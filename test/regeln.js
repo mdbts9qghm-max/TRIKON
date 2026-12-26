@@ -34,14 +34,14 @@ const { chromium } = require('playwright'), path = require('path');
         for (const d of tage) if (wo.e.filter(x => x.nr === d).length > 2) F(t + ' mehr als 2 Einheiten an einem Tag'); 
         const h = wo.e.filter(x => x.intensiv); if (h.length > 2) F(t + ' intensiv ' + h.length); h.forEach(x => nrs.set(x.nr, (nrs.get(x.nr) || 0) + 1));
         if (summe(e, x => x.hart) > sum * .2 + .01 && voll) F(t + ` hart ${summe(e, x => x.hart)} von ${sum}`); if (e.some(x => x.hart && !x.intensiv)) F(t + ' harte Minuten ohne Kennzeichen'); if (wo.erholung && h.length) F(t + ' intensiv in Erholung');
-        if (ll) { if (ll.km > 18.01) F(t + ' langer Lauf über 18 km'); if (maxLang == null) { if (ll.km > w.langStart + .01) F(t + ' erster langer Lauf zu lang'); } else if (ll.km > maxLang + 1.51) F(t + ` langer Lauf ${maxLang} auf ${ll.km}`); maxLang = Math.max(maxLang ?? 0, ll.km); }
+        if (ll) { if (ll.km > (V.weit ?? VORGABEN.weit) + .01) F(t + ' langer Lauf über dem Ziel ' + ll.km); if (maxLang == null) { if (ll.km > w.langStart + .01) F(t + ' erster langer Lauf zu lang'); } else if (ll.km > maxLang + 1.51) F(t + ` langer Lauf ${maxLang} auf ${ll.km}`); maxLang = Math.max(maxLang ?? 0, ll.km); }
         if (bl) { if (bl.km > 90) F(t + ' Rad über 90 km'); maxRad = Math.max(maxRad ?? 0, bl.km); }
         if (wo.phase === 'spezifisch' && !wo.erholung && !e.some(x => x.typ === 'koppel') && voll) F(t + ' ohne Koppeltraining');
         const frei = e.filter(x => x.typ === 'frei').length; if (frei && wo.mo < tagnr(2027, 5, 1)) F(t + ' Freiwasser vor Juni'); if (frei && vorige) F(t + ' Freiwasser in zwei Wochen hintereinander'); vorige = frei;
       });
       const hart = [...nrs.keys()].sort((a, b) => a - b); if ([...nrs.values()].some(x => x > 1)) F('zwei intensive Einheiten an einem Tag'); hart.forEach((d, i) => { if (i && d - hart[i - 1] < 2) F('intensiv an Folgetagen'); });
       for (let i = 0; i + 4 <= n - 2; i++) if (!L.slice(i, i + 4).some(w => w.erholung || w.auftakt)) F('4 Wochen ohne Erholung ab ' + i);
-      if (V.std >= 10 && n > 24 && !x.kurz && maxRad < 80) F('lange Radeinheit nur ' + maxRad);
+      if (V.std >= 10 && n > 24 && !x.kurz && maxRad < (V.std < 12 ? 70 : 80)) F(`lange Radeinheit nur ${maxRad.toFixed(0)} bei ${V.std} h`); // unter 12 Stunden geht der lange Lauf vor
       P.maxRad = maxRad; P.maxLang = maxLang; return P;
     }
     const echt = quelle.akt, D0 = HEUTE, nurLauf = echt.filter(a => a.art === 'lauf');
@@ -110,6 +110,12 @@ const { chromium } = require('playwright'), path = require('path');
       const c = leben(20, x => x.typ === 'test' ? null : norm(x)); for (const art of ['lauf', 'rad', 'schwimmen']) if (!tests(c.P).some(x => x.art === art && x.nr > D0 + 20 && x.nr < D0 + 36)) F('verpasster Test rückt nicht nach: ' + art); if (c.P.w.tempo) F('Tempo ohne Test');
       const T0 = pruefe('Einstufung Start', echt, D0, basis, { ...leer(), neu }), e = T0.wochen.flatMap(w => w.e), ll = e.find(x => x.slot === 'll'); if (ll.km !== 10) F('erster langer Lauf ' + ll.km); if (T0.w.stand || T0.w.maxPuls || T0.w.form != null) F('alte Werte im Plan');
       zusatz.push('Einstufung: ' + tests(T0).map(x => x.art + ' ' + iso(x.nr).slice(0, 10)).join(', ')); zusatz.push('Ampel in den ersten 4 Wochen nach Plan: ' + JSON.stringify(a.amp) + ', locker danach ' + w.tempo.locker.map(x => mmss(x)) + ' Puls ' + w.pulsLocker); }
+    // Aufbau bis zum längsten Lauf: in kleinen Schritten, der längste genau einmal und mindestens 5 Wochen vor dem Wettkampf
+    { const P = pruefe('Weit', [], D0, basis, { ...leer(), neu: D0 + 1 }), F = s => fehler.push('Weit: ' + s), L = P.wochen.map((w, i) => ({ i, w, x: w.e.find(e => e.slot === 'll') })).filter(l => l.x), g = L.reduce((a, l) => l.x.km > a.x.km ? l : a); if (g.x.km !== VORGABEN.weit) F('nur ' + g.x.km); if (P.rennNr - g.x.nr < 35) F('zu spät'); if (L.filter(l => l.x.km === g.x.km).length > 1) F('mehrfach am längsten'); if (L.some(l => l.w.phase === 'spezifisch' && l.x.km > REGEL.langSpez)) F('zu lang kurz vor dem Wettkampf');
+      let max = 0; for (const l of L) { if (max && l.x.km > max + (max < 12 ? 1 : 1.5) + .01) F(`Sprung ${max} auf ${l.x.km}`); max = Math.max(max, l.x.km); }
+      const kurz = P.wochen.filter(w => !w.auftakt && !w.erholung && w.phase !== 'taper').flatMap(w => w.e).filter(x => x.art === 'lauf' && x.slot !== 'll' && x.typ !== 'koppel').map(x => x.min); if (Math.min(...kurz) < 30) F('kurzer Lauf nur ' + Math.min(...kurz)); zusatz.push(`Längster Lauf ${g.x.km} km am ${iso(g.x.nr).slice(0, 10)}, lange Läufe: ${L.map(l => l.x.km).join(' ')}`);
+      // Ausgelassene lange Läufe: Der nächste wächst nicht weiter
+      const Za = { ...leer(), neu: D0 + 1 }, akt = []; let Q; for (let t = 0; t <= 37; t++) { const h = D0 + t; Q = plane(akt, h, rechne(akt, h), basis, Za); Za.start = Q.startNr; Za.wochen = packe(Q); for (const x of Q.wochen.flatMap(w => w.e).filter(x => x.nr === h && (x.slot !== 'll' || t < 10))) akt.push({ d: iso(h), art: x.art, km: x.km, s: x.min * 60, hr: 140, mx: 160, ...(x.art === 'lauf' ? { p: Math.round(x.min * 60 / x.km) } : {}) }); } const n = Q.wochen.slice(Q.i0).map(w => w.e.find(x => x.slot === 'll')).find(Boolean); if (!(n.km <= 12)) F('wächst trotz ausgelassener Läufe auf ' + n.km); }
     { const Zu = leer(); let Q; for (let t = 0; t <= 21; t++) { Q = plane(echt, D0 + t, rechne(echt, D0 + t), basis, Zu); Zu.start = Q.startNr; Zu.wochen = packe(Q); if (t < 17) Q.wochen[Q.i0].e.forEach((x, i) => { if (x.nr === D0 + t && i % 3 === 0) Zu.haken[x.id] = true; }); } zusatz.push(`Untererfüllung: ${Q.erfuellt ? Math.round(Q.erfuellt * 100) + ' % erkannt' : 'nicht erkannt'}, Woche danach ${Q.wochen[Q.i0].soll} min`); }
     return { faelle, wochen, einheiten, fehler: fehler.length, erste: [...new Map(fehler.map(f => [f.replace(/^[^:]*: /, '').replace(/\d+/g, '#'), f])).values()].slice(0, 25), zusatz };
   });

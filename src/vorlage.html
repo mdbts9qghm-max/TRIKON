@@ -470,9 +470,9 @@ function pruefeZustand(x) {
   if (Array.isArray(x.akt)) n.akt = x.akt.filter(a => a && /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(a.d) && ['lauf', 'rad', 'schwimmen', 'kraft', 'andere'].includes(a.art) && [a.km, a.s, a.hr, a.mx, a.p].every(zahlOk))
     .map(a => ({ d: a.d, art: a.art, km: a.km ?? null, s: a.s ?? null, hr: a.hr ?? null, mx: a.mx ?? null, ...(a.p ? { p: a.p } : {}), ...(['w', 'h'].includes(a.q) ? { q: a.q } : {}) }));
   const V = obj(x.vorgaben), G = obj(x.geaendert);
-  if (Number.isInteger(V.std) && V.std >= 4 && V.std <= 20) n.vorgaben.std = V.std; if ([4, 5, 6].includes(V.tage)) n.vorgaben.tage = V.tage; if (Number.isInteger(V.lang) && V.lang >= 5 && V.lang <= 18) n.vorgaben.lang = V.lang;
+  if (Number.isInteger(V.std) && V.std >= 4 && V.std <= 20) n.vorgaben.std = V.std; if ([4, 5, 6].includes(V.tage)) n.vorgaben.tage = V.tage; if (Number.isInteger(V.lang) && V.lang >= 5 && V.lang <= 18) n.vorgaben.lang = V.lang; if (Number.isInteger(V.weit) && V.weit >= 18 && V.weit <= 42) n.vorgaben.weit = V.weit;
   if (['rad', 'lauf', 'ruhe'].every(k => istTag(V[k])) && new Set([V.rad, V.lauf, V.ruhe]).size === 3) for (const k of ['rad', 'lauf', 'ruhe']) n.vorgaben[k] = V[k];
-  for (const k in VORGABEN) if (G[k] === true) n.geaendert[k] = true;
+  for (const k in VORGABEN) if (G[k] === true) n.geaendert[k] = true; else if (k === 'std' || k === 'lang' || k === 'weit') n.vorgaben[k] = VORGABEN[k]; // nie angefasst: aktueller Vorschlag
   const id = /^\d+-[a-z0-9]+$/; for (const [k, v] of Object.entries(obj(x.haken))) if (id.test(k) && typeof v === 'boolean') n.haken[k] = v; for (const [k, v] of Object.entries(obj(x.verschoben))) if (id.test(k) && Number.isInteger(v) && v >= -7 && v <= 13) n.verschoben[k] = v;
   if (x.krank && Number.isInteger(x.krank.von) && (x.krank.bis == null || Number.isInteger(x.krank.bis))) n.krank = { von: x.krank.von, bis: x.krank.bis ?? null };
   if (Number.isInteger(x.start)) n.start = x.start; if (Number.isInteger(x.neu)) n.neu = x.neu;
