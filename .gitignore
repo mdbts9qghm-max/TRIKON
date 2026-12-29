@@ -4,5 +4,6 @@
 *.gpx
 *.fit
 *.png
+!/apple-touch-icon.png
 /Trainings-Dashboard.html
 *Sicherung*.json
