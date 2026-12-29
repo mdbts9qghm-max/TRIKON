@@ -118,7 +118,7 @@ body:not(.plan) .p,body.plan .d{opacity:0!important;visibility:hidden;transition
 .tipp{position:relative}
 .tipp::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,60px);height:max(100%,60px);transform:translate(-50%,-50%)}
 button.nav::after{content:"";position:absolute;inset:-4px}
-#krank.tipp{position:relative}
+#heute .kn .tipp{position:relative}
 #signet::after{content:"";position:absolute;inset:-4px}
 #leiste .pille::after{content:"";position:absolute;inset:-22px -4px -2px}
 #leiste .pille.an{background:#fff;color:#1b1510;-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -177,7 +177,10 @@ body.plan #ich{font-size:16px}
 #heute .eh{width:auto;flex:1;min-width:0}
 #heute .reihe{display:flex;gap:8px;height:64px;align-items:stretch}
 #heute .nix{display:flex;align-items:center;height:64px}
-#krank{display:flex;align-items:center;justify-content:center;width:100%;height:40px;margin-top:9px;border-radius:20px;background:rgba(255,255,255,.09);font-size:16px}
+#heute .kn{display:flex;gap:8px;margin-top:9px}
+#heute .kn button{display:flex;align-items:center;justify-content:center;flex:1;height:40px;border-radius:20px;background:rgba(255,255,255,.09);font-size:16px;white-space:nowrap}
+#heute .kn .voll{background:var(--or);color:#1b1510;font-weight:500}
+.wahl.schicht button{font-size:16px;line-height:19px;padding:0 4px;height:58px}
 #prognose .z{display:flex;align-items:center;gap:10px;height:29px;white-space:nowrap}
 #prognose .z .ico{width:20px;height:20px}
 #prognose .z b{margin-left:auto;font-weight:500;font-variant-numeric:tabular-nums}
@@ -188,6 +191,7 @@ body.plan #ich{font-size:16px}
 .tagsp{border-radius:16px;padding:0 0 4px}
 .tagsp h3{font-size:16px;font-weight:500;text-align:center;line-height:28px;color:var(--mu2)}
 .tagsp.jetzt h3{color:#ff8145}
+.tagsp h3 small{display:block;font-size:16px;line-height:18px;font-weight:400;margin:-4px 0 6px;white-space:nowrap}
 .tagsp .li{display:flex;flex-direction:column;gap:6px;height:204px;overflow-y:auto;scrollbar-width:none}
 .tagsp .li .eh{flex:1 1 64px;min-height:64px;max-height:99px}
 .tagsp .frei{height:99px;display:grid;place-items:center;color:var(--mu2);border-radius:18px;border:1px dashed rgba(255,255,255,.13)}
@@ -213,7 +217,7 @@ body.hoch.plan .nav{left:calc(25px + var(--i)*60px);top:188px}
 body.hoch.plan #werkzeug{top:192px}
 body.hoch.plan #tage{display:block}
 body.hoch.plan .tagsp{display:flex;align-items:center;gap:8px;padding:0;margin-bottom:6px}
-body.hoch.plan .tagsp h3{width:76px;text-align:left}
+body.hoch.plan .tagsp h3{width:104px;flex:none;text-align:left}
 body.hoch.plan .tagsp .li{flex:1;flex-direction:row;height:auto;flex-wrap:wrap;overflow:visible}
 body.hoch.plan .tagsp .li .eh{flex:1 1 200px}
 body.hoch.plan .tagsp .frei{flex:1;height:64px}
@@ -254,7 +258,7 @@ body.hoch.plan .tagsp .frei{flex:1;height:64px}
 .alt{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:60px}
 .alt button{height:60px;padding:0 18px;border-radius:18px;background:rgba(255,255,255,.1);font-size:16px}
 .wahl .ico{display:block;margin:0 auto 1px;width:20px;height:20px}
-#meldung{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;max-width:min(90vw,640px);padding:13px 20px;border-radius:20px;font-size:16px;line-height:22px;background:rgba(48,44,34,.96);box-shadow:0 12px 40px rgba(0,0,0,.5)}
+#meldung{pointer-events:none;position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;max-width:min(90vw,640px);padding:13px 20px;border-radius:20px;font-size:16px;line-height:22px;background:rgba(48,44,34,.96);box-shadow:0 12px 40px rgba(0,0,0,.5)}
 button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.ein,#frage i{animation:none}#foto,.d,.p{transition:none!important}}
 </style>
@@ -459,7 +463,7 @@ let HEUTE = tagnr(JETZT.getFullYear(), JETZT.getMonth(), JETZT.getDate());
 
 /* ---------- Teil 7.4: Speichern, nur in diesem Browser ---------- */
 const LAGER = 'training-os';
-const leerZustand = () => ({ v: 1, name: null, akt: null, vorgaben: { ...VORGABEN }, geaendert: {}, haken: {}, verschoben: {}, krank: null, start: null, neu: null, wochen: [] });
+const leerZustand = () => ({ v: 1, name: null, akt: null, vorgaben: { ...VORGABEN }, haken: {}, verschoben: {}, krank: null, start: null, neu: null, muede: null, regel: 1, wochen: [] });
 let speicherOk = true, Z = leerZustand();
 const istTag = x => Number.isInteger(x) && x >= 0 && x <= 6;
 // Prüft alles, was aus Speicher oder Sicherungsdatei kommt
@@ -469,14 +473,12 @@ function pruefeZustand(x) {
   if (typeof x.name === 'string') n.name = x.name.slice(0, 40);
   if (Array.isArray(x.akt)) n.akt = x.akt.filter(a => a && /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(a.d) && ['lauf', 'rad', 'schwimmen', 'kraft', 'andere'].includes(a.art) && [a.km, a.s, a.hr, a.mx, a.p].every(zahlOk))
     .map(a => ({ d: a.d, art: a.art, km: a.km ?? null, s: a.s ?? null, hr: a.hr ?? null, mx: a.mx ?? null, ...(a.p ? { p: a.p } : {}), ...(['w', 'h'].includes(a.q) ? { q: a.q } : {}) }));
-  const V = obj(x.vorgaben), G = obj(x.geaendert);
-  if (Number.isInteger(V.std) && V.std >= 4 && V.std <= 20) n.vorgaben.std = V.std; if ([4, 5, 6].includes(V.tage)) n.vorgaben.tage = V.tage; if (Number.isInteger(V.lang) && V.lang >= 5 && V.lang <= 18) n.vorgaben.lang = V.lang; if (Number.isInteger(V.weit) && V.weit >= 18 && V.weit <= 42) n.vorgaben.weit = V.weit;
-  if (['rad', 'lauf', 'ruhe'].every(k => istTag(V[k])) && new Set([V.rad, V.lauf, V.ruhe]).size === 3) for (const k of ['rad', 'lauf', 'ruhe']) n.vorgaben[k] = V[k];
-  for (const k in VORGABEN) if (G[k] === true) n.geaendert[k] = true; else if (k === 'std' || k === 'lang' || k === 'weit') n.vorgaben[k] = VORGABEN[k]; // nie angefasst: aktueller Vorschlag
+  const V = obj(x.vorgaben); for (const k in GRENZEN) if (Number.isInteger(V[k]) && V[k] >= GRENZEN[k][0] && V[k] <= GRENZEN[k][1]) n.vorgaben[k] = V[k];
   const id = /^\d+-[a-z0-9]+$/; for (const [k, v] of Object.entries(obj(x.haken))) if (id.test(k) && typeof v === 'boolean') n.haken[k] = v; for (const [k, v] of Object.entries(obj(x.verschoben))) if (id.test(k) && Number.isInteger(v) && v >= -7 && v <= 13) n.verschoben[k] = v;
+  if (x.regel !== 1) for (const k in n.verschoben) if (+k.split('-')[0] >= montagVon(HEUTE)) delete n.verschoben[k]; // stammt noch aus dem Plan vor dem Regelwerk
   if (x.krank && Number.isInteger(x.krank.von) && (x.krank.bis == null || Number.isInteger(x.krank.bis))) n.krank = { von: x.krank.von, bis: x.krank.bis ?? null };
-  if (Number.isInteger(x.start)) n.start = x.start; if (Number.isInteger(x.neu)) n.neu = x.neu;
-  if (Array.isArray(x.wochen)) n.wochen = x.wochen.filter(w => w && Number.isInteger(w.mo) && w.phase in PHASEN && Number.isFinite(w.soll) && Array.isArray(w.e)).map(w => ({ mo: w.mo, phase: w.phase, erholung: !!w.erholung, auftakt: !!w.auftakt, einstieg: !!w.einstieg, soll: w.soll, sig: String(w.sig), erfuellt: Number.isFinite(w.erfuellt) ? w.erfuellt : null, fest: !!w.fest, halten: !!w.halten,
+  if (Number.isInteger(x.muede)) n.muede = x.muede; if (Number.isInteger(x.start)) n.start = x.start; if (Number.isInteger(x.neu)) n.neu = x.neu;
+  if (Array.isArray(x.wochen)) n.wochen = x.wochen.filter(w => w && Number.isInteger(w.mo) && w.phase in PHASEN && Number.isFinite(w.soll) && Array.isArray(w.e)).map(w => ({ mo: w.mo, phase: w.phase, erholung: !!w.erholung, auftakt: !!w.auftakt, soll: w.soll, sig: String(w.sig), fest: !!w.fest, ...(Number.isInteger(w.zy) && w.zy >= 1 && w.zy <= 8 && w.typ in WOCHENTYP && Number.isFinite(w.q) ? { zy: w.zy, pos: Number(w.pos) || 0, typ: w.typ, q: w.q, vor: !!w.vor, anker: istTag(w.anker) ? w.anker : null } : {}),
     e: w.e.filter(e => e && id.test(e.id) && TITEL[e.art + '-' + e.typ] && istTag(e.tag) && Number.isFinite(e.min) && zahlOk(e.km)).map(e => ({ slot: e.id.split('-')[1], id: e.id, art: e.art, typ: e.typ, tag: e.tag, min: e.min, km: e.km ?? null, hart: Number(e.hart) || 0, intensiv: !!e.intensiv, pause: !!e.pause, zeit: [0, 1, 2].includes(e.zeit) ? e.zeit : null })) }));
   return n;
 }
@@ -506,7 +508,7 @@ function planNeu() {
   P = window.PLAN = plane(quelle.zeigt, HEUTE, W0, Z.vorgaben, Z);
   if (P.vorbei) return;
   Z.start = P.startNr;
-  Z.wochen = P.wochen.map(w => ({ mo: w.mo, phase: w.phase, erholung: w.erholung, auftakt: w.auftakt, einstieg: w.einstieg, soll: w.soll, sig: w.sig, erfuellt: w.erfuellt ?? null, fest: !!w.fest, halten: !!w.halten, e: w.e.map(e => ({ id: e.id, art: e.art, typ: e.typ, tag: e.tag, min: e.min, km: e.km == null ? null : +e.km.toFixed(2), hart: e.hart, intensiv: !!e.intensiv, zeit: e.zeit, ...(e.pause ? { pause: true } : {}) })) }));
+  Z.wochen = P.wochen.map(w => ({ mo: w.mo, phase: w.phase, erholung: w.erholung, auftakt: w.auftakt, soll: w.soll, sig: w.sig, fest: !!w.fest, ...(w.zy ? { zy: w.zy, pos: w.pos, typ: w.typ, q: w.q, vor: !!w.vor, anker: w.vergangen ? w.anker ?? null : Z.vorgaben.schicht } : {}), e: w.e.map(e => ({ id: e.id, art: e.art, typ: e.typ, tag: e.tag, min: e.min, km: e.km == null ? null : +e.km.toFixed(2), hart: e.hart, intensiv: !!e.intensiv, zeit: e.zeit, ...(e.pause ? { pause: true } : {}) })) }));
 }
 rechneAlles();
 

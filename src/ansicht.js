@@ -5,20 +5,19 @@ const dauer = m => m < 60 ? m + ' min' : Math.floor(m / 60) + ':' + String(m % 6
 const kmText = x => x.km == null ? '' : x.art === 'schwimmen' ? komma(Math.round(x.km * 20) * 50, 0) + ' m' : komma(x.km, x.art === 'rad' ? 0 : 1) + ' km';
 let sichtWoche = null;
 
-// Einordnung einer Einheit: War sie locker? Der Puls entscheidet, beim Laufen ohne Puls das Tempo
+// Einordnung einer Einheit: War sie locker? Der Puls entscheidet
 function bewerte(a, typ) {
-  if (!a) return null; const w = P.w, T = w.tempo, nr = isoNr(a.d), art = a.art;
+  if (!a) return null; const w = P.w, nr = isoNr(a.d), art = a.art;
   if (typ === 'test') {
-    if (art === 'rad') return w.eich.rad?.d === a.d ? { k: 'gut', kurz: 'gewertet', t: `Test gewertet: Ø-Puls ${Math.round(a.hr)}. Locker heißt auf dem Rad ab jetzt höchstens ${w.pulsRad} bpm.` } : w.eich.rad?.nr > nr ? null : { k: 'hart', kurz: 'nicht gewertet', t: 'Nicht als Test gewertet: Es braucht eine eigene Aufzeichnung über 20 Minuten mit Puls.' };
+    if (art === 'rad') return w.eich.rad?.d === a.d ? { k: 'gut', kurz: 'gewertet', t: `Test gewertet. ${P.V.ftp ? `Zurzeit rechnet die App mit ${P.V.ftp} Watt. ` : ''}Trag 95 % deiner Ø-Watt aus den 20 Minuten unter Vorgaben als FTP ein.` } : w.eich.rad?.nr > nr ? null : { k: 'hart', kurz: 'nicht gewertet', t: 'Nicht als Test gewertet: Es braucht eine eigene Aufzeichnung über 20 Minuten.' };
     if (art === 'schwimmen') return w.eich.schwimmen?.d === a.d ? { k: 'gut', kurz: 'gewertet', t: `Test gewertet: ${mmss(w.eich.schwimmen.s100)} pro 100 m. Locker heißt im Wasser ab jetzt ${mmss(w.tempoS.locker[0])} bis ${mmss(w.tempoS.locker[1])} pro 100 m.` } : w.eich.schwimmen?.nr > nr ? null : { k: 'hart', kurz: 'nicht gewertet', t: 'Nicht als Test gewertet: Es braucht eine eigene Aufzeichnung über 400 m.' };
-    return w.stand?.art === 'test' && w.stand.nr === nr && a.km >= 2.9 ? { k: 'gut', kurz: 'gewertet', t: `Test gewertet: 10 km in etwa ${mmss(w.stand.basis)}${w.stand.vorher ? `, vorher ${mmss(w.stand.vorher)}` : ''}. ${w.neu && !w.stand.vorher ? `Locker heißt ab jetzt ${mmss(T.locker[0])} bis ${mmss(T.locker[1])}\u00a0/km${w.pulsLocker ? ` und höchstens ${w.pulsLocker} bpm` : ''}.${w.pulsLocker ? '' : ' Eine Pulsgrenze fehlt noch, weil der Puls im Test fehlt.'}` : 'Deine Tempi sind neu eingestellt.'}` } : w.stand?.abgelehnt.includes(nr) ? { k: 'hart', kurz: 'nicht gewertet', t: 'Nicht als Test gewertet: Dafür war der Puls zu niedrig oder er fehlt. Deine Tempi bleiben, wie sie sind.' } : !(a.km >= 2.9) ? { k: 'hart', kurz: 'zu kurz', t: 'Nicht als Test gewertet: Es fehlt eine Aufzeichnung über 3 km.' } : null;
+    return null;
   }
-  if (art === 'schwimmen' || art === 'kraft' || !SPORT[art] || ['schwelle', 'intervall', 'ziel', 'reiz', 'rennen', 'langziel'].includes(typ)) return null;
-  const lim = grenzeFuer(w, art), was = art === 'rad' ? ['Fahr lockere Einheiten mit weniger Druck.', 'Rad'] : ['Lauf lockere Einheiten langsamer oder mit Gehpausen.', 'Laufen'];
-  if (a.hr && lim) { const h = Math.round(a.hr); return h <= lim ? { k: 'gut', kurz: 'locker', t: `Das war locker: Ø-Puls ${h}, deine Grenze liegt bei ${lim}.` } : h <= lim + 4 ? { k: 'knapp', kurz: 'knapp', t: `Knapp über locker: Ø-Puls ${h}, deine Grenze liegt bei ${lim}.` } : { k: 'hart', kurz: 'zu hart', t: `Nicht mehr locker: Ø-Puls ${h} statt höchstens ${lim}. ${was[0]}` }; }
-  if (art === 'lauf' && a.p && T) return a.p >= T.locker[0] ? { k: 'gut', kurz: 'locker', t: `Vom Tempo her locker (${mmss(a.p)}\u00a0/km). Ohne Puls ist das nur grob.` } : { k: 'hart', kurz: 'zu schnell', t: `Schneller als locker: ${mmss(a.p)} statt ${mmss(T.locker[0])} bis ${mmss(T.locker[1])}\u00a0/km. Ohne Puls ist das nur grob.` };
-  if (w.neu && (art === 'lauf' ? !w.stand : !w.eich.rad)) return { k: 'offen', kurz: 'erfasst', t: `Ob das locker war, sagt dir die App nach deinem ${art === 'lauf' ? 'Testlauf' : 'Radtest'}.` };
-  return null;
+  if (!['lauf', 'rad'].includes(art) || ['schwelle', 'intervall', 'ziel', 'reiz', 'rennen', 'probe', 'langziel'].includes(typ)) return null;
+  const lim = grenzeFuer(w, art), was = art === 'rad' ? 'Fahr lockere Einheiten mit weniger Druck.' : 'Lauf lockere Einheiten langsamer oder mit Gehpausen.';
+  if (!lim) return { k: 'offen', kurz: 'erfasst', t: 'Ob das locker war, sagt dir die App, sobald Ruhepuls und Maximalpuls unter Vorgaben stehen.' };
+  if (!a.hr) return { k: 'offen', kurz: 'ohne Puls', t: 'Ohne Puls kann die App nicht sagen, ob das locker war.' };
+  const h = Math.round(a.hr); return h < lim ? { k: 'gut', kurz: 'locker', t: `Das war locker: Ø-Puls ${h}, deine Grenze liegt bei ${lim}.` } : h <= lim + 4 ? { k: 'knapp', kurz: 'knapp', t: `Knapp über locker: Ø-Puls ${h}, deine Grenze liegt bei ${lim}.` } : { k: 'hart', kurz: 'zu hart', t: `Nicht mehr locker: Ø-Puls ${h}, deine Grenze liegt bei ${lim}. ${was}` };
 }
 const testKommt = art => P.vorbei ? null : P.wochen.flatMap(w => w.e).find(x => x.typ === 'test' && x.art === art && x.nr >= HEUTE && !x.fertig && !x.pause);
 const einheitZu = a => P.wochen.flatMap(w => w.e).find(y => y.ist && y.ist.d === a.d && y.ist.art === a.art), urteil = a => isoNr(a.d) >= (P.startNr ?? Z.start ?? Infinity) ? bewerte(a, einheitZu(a)?.typ) : null;
@@ -27,7 +26,7 @@ const TON = { offen: 'rgba(236,230,220,.72)', gut: '#8fd99a', knapp: '#F5B93A', 
 function pilleEh(x) {
   const u = x.fertig && x.ist ? bewerte(x.ist, x.typ) : null;
   const weg = !x.fertig && (x.pause || x.nr < HEUTE);
-  return `<button class="eh${x.fertig ? ' fertig' : ''}${weg ? ' weg' : ''}${x.intensiv ? ' hart' : ''}" data-id="${x.id}" style="--f:${FARBE[x.art]}" aria-label="${SPORT[x.art]}: ${TITEL[x.art + '-' + x.typ]}, ${x.min ? dauer(x.min) : ''}${x.intensiv ? ', intensiv' : ''}${x.fertig ? ', erledigt' : ''}">${ico(x.art)}<span><b>${TITEL[x.art + '-' + x.typ]}</b><span>${x.art === 'rennen' ? '70.3' : x.pause ? 'pausiert' : u ? `${dauer(Math.round(x.ist.min))} · <span style="color:${TON[u.k]}">${u.kurz}</span>` : dauer(x.min) + (x.km ? ' · ' + kmText(x) : '')}</span></span>${x.fertig ? `<i class="ok">${ico('haken')}</i>` : ''}</button>`;
+  return `<button class="eh${x.fertig ? ' fertig' : ''}${weg ? ' weg' : ''}${x.intensiv ? ' hart' : ''}" data-id="${x.id}" style="--f:${FARBE[x.art]}" aria-label="${SPORT[x.art]}: ${TITEL[x.art + '-' + x.typ]}, ${x.min ? dauer(x.min) : ''}${x.intensiv ? ', intensiv' : ''}${x.fertig ? ', erledigt' : ''}">${ico(x.art)}<span><b>${TITEL[x.art + '-' + x.typ]}</b><span>${x.typ === 'rennen' ? '70.3' : x.pause ? 'pausiert' : u ? `${dauer(Math.round(x.ist.min))} · <span style="color:${TON[u.k]}">${u.kurz}</span>` : dauer(x.min) + (x.km ? ' · ' + kmText(x) : '')}</span></span>${x.fertig ? `<i class="ok">${ico('haken')}</i>` : ''}</button>`;
 }
 const spanne = (s, einheit) => `${hms(s[0]).replace(' h', '')} bis ${hms(s[1])}`;
 
@@ -42,11 +41,11 @@ function zeichnePlan() {
   // Heute
   const E = P.vorbei ? [] : P.wochen.flatMap(x => x.e).filter(x => x.nr === HEUTE), naechste = P.vorbei ? null : P.wochen.flatMap(x => x.e).filter(x => x.nr > HEUTE && !x.pause).sort((a, b) => a.nr - b.nr)[0];
   const AT = { rot: ['#ff5d4d', 'Rot', 'weniger, nichts Intensives'], gelb: ['#F5B93A', 'Gelb', 'höchstens 1 mal intensiv'], 'grün': ['#7fcf8a', 'Grün', 'Training wie geplant'] }[P.ampel];
-  $('#heute').innerHTML = pk('uhr', 'Heute', `${WT[vonNr(HEUTE).w]}, ${kurz(HEUTE)}`)
+  $('#heute').innerHTML = pk('uhr', 'Heute', `${WT[vonNr(HEUTE).w]}, ${kurz(HEUTE)}${P.V && P.V.schicht != null ? ' · ' + SCHICHT[schichtAm(P.V, HEUTE)].name : ''}`)
     + (AT ? `<div class="amp"><i style="background:${AT[0]};box-shadow:0 0 14px ${AT[0]}"></i><b style="font-weight:500">${AT[1]}, Form ${w.form}</b><span class="leise">${AT[2]}</span></div>` : `<div class="amp leise">${w.neu ? 'Die Ampel startet mit deiner ersten Einheit.' : 'Keine Ampel: Es fehlen Trainingsdaten.'}</div>`)
     + (P.vorbei ? '<div class="nix">Der Plan ist zu Ende. Glückwunsch!</div>' : P.krank ? '<div class="nix">Der Plan pausiert. Er ersetzt keinen ärztlichen Rat.</div>' : E.length ? `<div class="reihe">${E.map(pilleEh).join('')}</div>` : `<div class="nix"><span>${HEUTE < P.startNr ? `Dein Plan startet ${P.startNr === HEUTE + 1 ? 'morgen' : 'am ' + kurz(P.startNr)}.` : 'Heute ist frei.'}${naechste ? `<br><span class="leise">Weiter ${naechste.nr === HEUTE + 1 ? 'morgen' : 'am ' + TAGLANG[vonNr(naechste.nr).w]}: ${TITEL[naechste.art + '-' + naechste.typ]}, ${dauer(naechste.min)}</span>` : ''}</span></div>`)
-    + (P.vorbei ? '' : `<button id="krank" class="tipp">${P.krank ? 'Ich bin wieder fit' : 'Ich bin krank oder habe Schmerzen'}</button>`);
-  if ($('#krank')) $('#krank').onclick = krankKlick;
+    + (P.vorbei ? '' : P.V.schicht == null ? '<div class="kn"><button id="schicht" class="tipp voll">Regelwerk einrichten</button></div>' : `<div class="kn"><button id="krank" class="tipp">${P.krank ? 'Ich bin wieder fit' : 'Krank oder Schmerzen'}</button>${P.krank ? '' : `<button id="muede" class="tipp${P.muede ? ' voll' : ''}" aria-pressed="${!!P.muede}">${P.muede ? 'Heute nur locker' : 'Schlecht geschlafen'}</button>`}</div>`);
+  if ($('#krank')) $('#krank').onclick = krankKlick; if ($('#muede')) $('#muede').onclick = muedeKlick; if ($('#schicht')) $('#schicht').onclick = () => zeigeVorgaben(0, true);
   // Prognose
   const G = w.prognose, keine = '<b class="leise" style="font-weight:400">noch keine Daten</b>', z = (a, x) => `<div class="z ${a}-c">${ico(a)}<span style="color:var(--tx)">${SPORT[a]}</span><span style="color:var(--tx);margin-left:auto">${x ? `<b>${spanne(x)}</b>` : keine}</span></div>`;
   let u; if (G.schwimmen && G.rad && G.lauf) {
@@ -69,11 +68,11 @@ const sollMinuten = wo => summe(inWoche(wo).filter(x => !x.pause), x => x.min);
 
 function zeichneWoche() {
   const wo = P.wochen[sichtWoche]; if (!wo) { $('#woche').innerHTML = pk('kalender', 'Diese Woche') + '<p>Der Plan ist zu Ende.</p>'; return; }
-  const diese = sichtWoche === P.i0 && wo.mo <= HEUTE, art = wo.auftakt ? 'Auftakt' : wo.erholung ? 'Erholungswoche' : wo.halten ? 'Umfang gehalten' : '';
-  $('#woche').innerHTML = `<div class="pk"><div class="sym">${ico('kalender')}</div><h2>${diese ? 'Diese Woche' : 'Woche ' + (sichtWoche + 1) + ' von ' + P.wochen.length}</h2><span class="leise" style="white-space:nowrap">${woche(wo.mo)}</span><span class="leise zus" style="white-space:nowrap">${PHASEN[wo.phase]}${art ? ' · ' + art : ''}</span>
+  const diese = sichtWoche === P.i0 && wo.mo <= HEUTE, art = wo.typ ? `Wochentyp ${wo.typ}` + (wo.q != null && !wo.vor ? ` · ${Math.round(wo.q * 100)} %` : '') : '', V = { schicht: wo.vergangen ? wo.anker ?? null : P.V.schicht };
+  $('#woche').innerHTML = `<div class="pk"><div class="sym">${ico('kalender')}</div><h2>${diese ? 'Diese Woche' : 'Woche ' + (sichtWoche + 1) + ' von ' + P.wochen.length}</h2><span class="leise" style="white-space:nowrap">${woche(wo.mo)}</span><span class="leise zus" style="white-space:nowrap">${zyklusText(wo)}${art ? ' · ' + art : ''}</span>
     <div class="stunden"><span class="leise">geplant</span> ${std(sollMinuten(wo))} <span class="leise" style="margin-left:10px">${wo.vergangen ? 'tatsächlich' : 'erledigt'}</span> ${wo.mo <= HEUTE ? std(istMinuten(wo)) : '–'}</div>
     <button class="pfeil tipp" aria-label="Woche zurück" ${sichtWoche ? '' : 'disabled'}>${ico('links')}</button><button class="pfeil tipp" aria-label="Woche vor" ${sichtWoche < P.wochen.length - 1 ? '' : 'disabled'}>${ico('rechts')}</button></div>
-    <div id="tage">${WT.map((t, i) => { const n = wo.mo + i, e = inWoche(wo).filter(x => x.nr === n).sort((a, b) => (a.zeit ?? 1) - (b.zeit ?? 1)); return `<div class="tagsp${n === HEUTE ? ' jetzt' : ''}" data-nr="${n}"><h3>${t} ${vonNr(n).t}.</h3><div class="li">${e.map(pilleEh).join('') || `<div class="frei">${n < P.startNr ? '–' : 'frei'}</div>`}</div></div>`; }).join('')}</div>`;
+    <div id="tage">${WT.map((t, i) => { const n = wo.mo + i, e = inWoche(wo).filter(x => x.nr === n).sort((a, b) => (a.zeit ?? 1) - (b.zeit ?? 1)); return `<div class="tagsp${n === HEUTE ? ' jetzt' : ''}" data-nr="${n}"><h3>${t} ${vonNr(n).t}.${V.schicht == null ? '' : `<small style="color:${SCHICHT[schichtAm(V, n)].farbe}">${SCHICHT[schichtAm(V, n)].name}</small>`}</h3><div class="li">${e.map(pilleEh).join('') || `<div class="frei">${n < P.startNr ? '–' : 'frei'}</div>`}</div></div>`; }).join('')}</div>`;
   const [a, b] = $('#woche').querySelectorAll('.pfeil'); a.onclick = () => blaettern(-1); b.onclick = () => blaettern(1);
 }
 function blaettern(k) { sichtWoche = klemm(sichtWoche + k, 0, P.wochen.length - 1); zeichneWoche(); if (document.body.classList.contains('hoch')) einpassen(); }
@@ -109,7 +108,7 @@ function schliesse() { $('#ebene').hidden = true; vorher?.focus?.({ preventScrol
 $('#ebene').onclick = e => { if (e.target.id === 'ebene') schliesse(); };
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#ebene').hidden) schliesse(); });
 
-const darfWandern = x => x.art !== 'rennen' && !x.pause && !x.ist && !x.fertig && !P.vorbei;
+const darfWandern = x => x.typ !== 'rennen' && !x.pause && !x.ist && !x.fertig && !P.vorbei;
 // Einheit auf einen Tag legen: eigene Woche, Woche davor oder danach, nie in die Vergangenheit und nie ab dem Wettkampftag
 function verschiebe(id, nr) {
   const wo = P.wochen.find(w => w.e.some(x => x.id === id)), x = wo?.e.find(x => x.id === id); if (!x || !darfWandern(x)) return false;
@@ -139,7 +138,7 @@ let zug = null, zugKlick = 0;
   });
   addEventListener('pointerup', e => {
     if (!zug || e.pointerId !== zug.zeiger) return; const { an, id, nr, von } = zug; ende(); if (!an) return; zugKlick = Date.now(); if (nr == null || nr === von) return;
-    if (verschiebe(id, nr)) { const x = P.wochen.flatMap(w => w.e).find(x => x.id === id); melde(`${TITEL[x.art + '-' + x.typ]} liegt jetzt am ${TAGLANG[vonNr(nr).w]}, ${kurz(nr)}.`, 4000); }
+    if (verschiebe(id, nr)) { const x = P.wochen.flatMap(w => w.e).find(x => x.id === id); const h = regelHinweis(P, x, nr); melde(`${TITEL[x.art + '-' + x.typ]} liegt jetzt am ${TAGLANG[vonNr(nr).w]}, ${kurz(nr)}.${h ? ' Hinweis: ' + h : ''}`, h ? 9000 : 4000); }
     else melde(nr < Math.max(HEUTE, P.startNr) ? 'Dieser Tag liegt schon zurück oder vor deinem Planstart.' : 'Dorthin lässt sich die Einheit nicht legen. Möglich sind ihre eigene Woche und die Woche davor oder danach.');
   });
   addEventListener('pointercancel', ende); addEventListener('blur', ende);
@@ -148,14 +147,14 @@ let zug = null, zugKlick = 0;
 
 function zeigeEinheit(id) {
   const wo = P.wochen.find(w => w.e.some(x => x.id === id)), x = wo?.e.find(x => x.id === id); if (!x) return;
-  const D = details(x, P, wo), rennen = x.art === 'rennen', kann = darfWandern(x), wochen = kann ? [-7, 0, 7].map(k => wo.mo + k).filter(m => m + 6 >= HEUTE && m < P.rennNr) : [];
-  const hartNeben = x.intensiv && P.wochen.flatMap(w => w.e).some(y => y !== x && y.intensiv && !y.fertig && Math.abs(y.nr - x.nr) < 2), jetztMo = montagVon(HEUTE);
+  const D = details(x, P, wo), rennen = x.typ === 'rennen', kann = darfWandern(x), wochen = kann ? [-7, 0, 7].map(k => wo.mo + k).filter(m => m + 6 >= HEUTE && m < P.rennNr) : [];
+  const hinweis = kann && x.nr !== wo.mo + x.tag ? regelHinweis(P, x, x.nr) : '', jetztMo = montagVon(HEUTE);
   oeffne(`<div class="kopf"><div class="sym">${ico(x.art)}</div><div><h2>${TITEL[x.art + '-' + x.typ]}</h2><div class="leise">${SPORT[x.art]} · ${TAGLANG[vonNr(x.nr).w]}, ${kurz(x.nr)}${x.zeit != null && !rennen ? ', ' + ZEITEN[x.zeit] : ''}</div></div></div>
     ${rennen ? '' : `<div style="font-size:21px;margin-top:8px">${dauer(x.min)}${x.km ? ` <span class="leise">· etwa ${kmText(x)}</span>` : ''}${x.intensiv ? ' <span style="color:#ffa277">· intensiv</span>' : ''}</div>`}
     ${x.ist ? `<p style="color:#ffb28c">Erfasst: ${istText(x.ist)}</p>${bewerte(x.ist, x.typ) ? `<p>${urteilText(bewerte(x.ist, x.typ))}</p>` : ''}` : ''}
     <h3>Aufbau</h3><ol>${D.aufbau.map(a => `<li>${a}</li>`).join('')}</ol><h3>Zielbereich</h3><p>${D.ziel}</p><h3>Warum heute</h3><p>${D.warum}</p>
     ${D.hinweise.length ? `<h3>Hinweis</h3>${D.hinweise.map(h => `<p>${h}</p>`).join('')}` : ''}
-    ${kann ? `<h3>Verschieben</h3>${wochen.map(m => `<p class="leise" style="margin-top:8px">${m === jetztMo ? 'Diese Woche' : m === jetztMo + 7 ? 'Nächste Woche' : woche(m)}</p><div class="wahl">${WT.map((t, i) => `<button data-nr="${m + i}" aria-label="auf ${t}, ${kurz(m + i)} verschieben" class="${x.nr === m + i ? 'an' : ''}" ${m + i < Math.max(HEUTE, P.startNr) || m + i >= P.rennNr ? 'disabled' : ''}>${t}<small>${vonNr(m + i).t}.</small></button>`).join('')}</div>`).join('')}${x.nr !== wo.mo + x.tag ? `<button class="neben" id="zurueck">Zurück auf den Vorschlag: ${WT[x.tag]}, ${kurz(wo.mo + x.tag)}</button>` : ''}<p class="leise" style="margin-top:8px">In der Wochenansicht kannst du Einheiten auch halten und auf einen anderen Tag ziehen.</p>${hartNeben ? '<p style="color:var(--am);margin-top:6px">Damit liegen zwei intensive Einheiten zu dicht beieinander. Besser ist ein Tag Abstand.</p>' : ''}` : ''}
+    ${kann ? `<h3>Verschieben</h3>${wochen.map(m => `<p class="leise" style="margin-top:8px">${m === jetztMo ? 'Diese Woche' : m === jetztMo + 7 ? 'Nächste Woche' : woche(m)}</p><div class="wahl">${WT.map((t, i) => `<button data-nr="${m + i}" aria-label="auf ${t}, ${kurz(m + i)} verschieben" class="${x.nr === m + i ? 'an' : ''}" ${m + i < Math.max(HEUTE, P.startNr) || m + i >= P.rennNr ? 'disabled' : ''}>${t}<small>${vonNr(m + i).t}.${P.V.schicht == null ? '' : ' ' + SCHICHT[schichtAm(P.V, m + i)].k}</small></button>`).join('')}</div>`).join('')}${x.nr !== wo.mo + x.tag ? `<button class="neben" id="zurueck">Zurück auf den Vorschlag: ${WT[x.tag]}, ${kurz(wo.mo + x.tag)}</button>` : ''}<p class="leise" style="margin-top:8px">${P.V.schicht == null ? '' : 'T Tagschicht, N Nachtschicht, S Schlaftag, F1 und F2 frei. '}In der Wochenansicht kannst du Einheiten auch halten und auf einen anderen Tag ziehen.</p>${hinweis ? `<p style="color:var(--am);margin-top:6px">${hinweis}</p>` : ''}` : ''}
     ${x.pause || rennen ? '' : `<button class="haupt" id="abhaken">${x.fertig ? 'Haken entfernen' : 'Als erledigt abhaken'}</button>${x.ist || x.nr > HEUTE ? '' : '<button class="neben" id="werte">Mit Dauer, Distanz und Puls eintragen</button>'}`}`, FARBE[x.art]);
   if ($('#werte')) $('#werte').onclick = () => zeigeEingabe(x);
   const neu = () => { planNeu(); speichere(); zeichnePlan(); einpassen(); };
@@ -219,22 +218,32 @@ function lesEingabe(art, v) {
   return { akt: { d: `${v.tag}T${v.uhr.slice(0, 5)}`, art, km: km == null ? null : +km.toFixed(3), s: sek, hr, mx: null, ...(art === 'lauf' && km ? { p: Math.round(sek / km) } : {}), q: 'h' } };
 }
 
-function zeigeVorgaben(oben = 0) {
-  const V = Z.vorgaben, an = k => Z.geaendert[k] ? '' : '<em>Annahme</em>', tag = (k, t) => `<div class="zeile"><span>${t}</span>${an(k)}</div><div class="wahl" data-k="${k}">${WT.map((x, i) => `<button data-v="${i}" class="${V[k] === i ? 'an' : ''}">${x}</button>`).join('')}</div>`;
-  const stufe = (k, t, w) => `<div class="zeile"><span>${t}<br>${an(k)}</span><div class="stufe" data-s="${k}"><button data-d="-1" aria-label="weniger">−</button><b>${w}</b><button data-d="1" aria-label="mehr">+</button></div></div>`;
-  const punkte = a => `<ol>${a.map(x => `<li>${x}</li>`).join('')}</ol>`;
-  const feste = [`Wechselzeiten zusammen ${ZIEL.wechsel[0]} bis ${ZIEL.wechsel[1]} Minuten.`, `Zeitlimits nach dem Stand von ${ZIEL.limitStand}.`, ...(P.w.neu ? ['Locker heißt beim Laufen 20 bis 30 % langsamer als dein 10-km-Tempo und höchstens 76 bis 80 % des Höchstpulses, auf dem Rad höchstens 85 % des Pulses im Radtest, im Wasser 10 bis 18 % langsamer als über 400 m.', 'Fehlt der Höchstpuls im Testlauf, gilt der Ø-Puls als 93 % davon.'] : ['„Locker“ heißt im Pulsvergleich: Ø-Puls bis 80 % deines höchsten Pulses.']), 'Schaffst du über mehrere Wochen weniger als 80 % der geplanten Minuten, geht der Umfang vom tatsächlichen Stand weiter.', 'Wochenaufbau: In den ersten Wochen 2 mal Schwimmen und 2 mal Laufen, danach je 3 mal, dazu 3 mal Rad. Beim Rad eine lockere, eine harte und eine lange Einheit bis 3 Stunden, beim Laufen eine lockere und eine lange, die dritte wechselt zwischen Tempo und Lauf nach dem Rad.', 'Die Läufe kommen zuerst in die Woche, die übrige Zeit teilen sich Rad und Schwimmen.', ...(V.weit > 22 ? ['In den 6 Wochen vor dem Wettkampf ist der lange Lauf höchstens 22 km lang, dafür wird die lange Radeinheit länger.'] : [])];
-  oeffne(`<h2 style="line-height:44px">Vorgaben</h2>${stufe('std', 'Höchstens Stunden pro Woche', V.std + ' h')}${stufe('tage', 'Trainingstage pro Woche', V.tage)}${stufe('lang', 'Langer Lauf beginnt bei', V.lang + ' km')}${stufe('weit', 'Längster Lauf im Plan', V.weit + ' km')}${gipfel(P).km < V.weit - .5 && !P.vorbei ? `<p class="leise">Mit diesen Vorgaben sind bis zum Wettkampf ${komma(gipfel(P).km)} km drin.</p>` : ''}${P.w.langStart < V.lang ? `<p class="leise">Zurzeit ${komma(P.w.langStart)} km, weil dein längster Lauf vor dem Planstart nicht weiter war. Änderst du den Wert, gilt deiner.</p>` : ''}${tag('rad', 'Lange Radeinheit')}${tag('lauf', 'Langer Lauf')}${tag('ruhe', 'Ruhetag')}
-    ${P.weg?.length ? `<p style="color:var(--am);margin-top:12px">Mit diesen Vorgaben ist kein Platz für ${P.weg.join(', ').replace(/, ([^,]*)$/, ' und $1')}.</p>` : ''}
-    <h3>Neustart</h3><p class="leise">${!eigene ? 'Lade zuerst deine Daten, dann kannst du hier festlegen, ab wann das Dashboard neu zählt.' : Z.neu ? `Das Dashboard zählt ab ${kurz(Z.neu)} ${vonNr(Z.neu).j}. Ältere Trainings sind ausgeblendet und fließen nirgends ein.` : 'Das Dashboard zählt alle Trainings. Mit einem Neustart beginnt es bei null, und ältere Trainings sind ausgeblendet.'}</p>
+// Schicht, Puls und Watt: erst=true zeigt beim ersten Öffnen nur diese Angaben
+function zeigeVorgaben(oben = 0, erst = false) {
+  const V = Z.vorgaben, punkte = a => `<ol>${a.map(x => `<li>${x}</li>`).join('')}</ol>`, heute = V.schicht == null ? null : schichtAm(V, HEUTE);
+  const feld = (id, t, v, p) => `<label class="halb">${t}<input id="v-${id}" type="text" inputmode="${id === 'pace' ? 'text' : 'numeric'}" autocomplete="off" maxlength="5" value="${v ?? ''}" placeholder="${p}"></label>`;
+  const feste = [`Wechselzeiten zusammen ${ZIEL.wechsel[0]} bis ${ZIEL.wechsel[1]} Minuten.`, `Zeitlimits nach dem Stand von ${ZIEL.limitStand}.`, 'Locker heißt: Puls unter dem Ende von Zone 2. Die Zonen kommen aus Ruhe- und Maximalpuls.', 'Zeitwerte sind auf 5 Minuten gerundet.', 'Fällt eine ganze Woche aus, geht es mit den Werten der letzten geschafften weiter und dann höchstens 10 % pro Woche nach oben.'];
+  oeffne(`<h2 style="line-height:44px">${erst ? 'Regelwerk einrichten' : 'Vorgaben'}</h2>${erst ? '<p>Der Plan wählt deine Einheiten jetzt nach deinem Trainings-Regelwerk aus. Dafür braucht er einmal diese Angaben. Sie bleiben auf diesem Gerät.</p>' : ''}
+    <h3>Welcher Tag ist heute?</h3><div class="wahl schicht" id="v-schicht" role="group" aria-label="Schicht heute">${SCHICHT.map((s, i) => `<button data-i="${i}" aria-pressed="${heute === i}" class="${heute === i ? 'an' : ''}">${s.name}</button>`).join('')}</div><p class="leise" style="margin-top:8px">${WT[vonNr(HEUTE).w]}, ${kurz(HEUTE)}. Ab hier läuft der Rhythmus Tagschicht, Nachtschicht, Schlaftag, zwei freie Tage. Hat sich dein Dienst verschoben, tipp einfach neu an, was heute stimmt.</p>
+    <h3>Puls, Watt und Tempo</h3><div class="felder">${feld('ruhe', 'Ruhepuls in bpm', V.ruhe, 'zum Beispiel 60')}${feld('max', 'Maximalpuls in bpm', V.max, 'zum Beispiel 190')}${feld('ftp', 'FTP Rad in Watt', V.ftp, 'falls bekannt')}${feld('pace', 'Lockeres Lauftempo pro km', mmss(V.pace), '6:30')}</div><p class="leise" id="v-zonen" style="margin-top:8px">${P.w.zonen ? 'Deine Zonen: ' + [0, 1, 2, 3, 4].map(i => `${i + 1}: ${P.w.zonen[i]} bis ${P.w.zonen[i + 1]}`).join(' · ') : 'Aus Ruhe- und Maximalpuls rechnet die App deine fünf Pulszonen.'}</p>
+    <p id="fehler" role="alert"></p><button class="haupt" id="v-ok" style="margin-top:8px">${erst ? 'Plan erstellen' : 'Speichern'}</button>
+    ${erst ? '' : `    <h3>Neustart</h3><p class="leise">${!eigene ? 'Lade zuerst deine Daten, dann kannst du hier festlegen, ab wann das Dashboard neu zählt.' : Z.neu ? `Das Dashboard zählt ab ${kurz(Z.neu)} ${vonNr(Z.neu).j}. Ältere Trainings sind ausgeblendet und fließen nirgends ein.` : 'Das Dashboard zählt alle Trainings. Mit einem Neustart beginnt es bei null, und ältere Trainings sind ausgeblendet.'}</p>
     ${eigene ? `<div class="felder" style="margin-top:4px"><label style="grid-column:1/-1">Neu zählen ab<input id="f-neu" type="date" value="${isoTag(Z.neu || HEUTE + 1)}" max="${isoTag(HEUTE + 28)}"></label></div><button class="neben" id="b-neustart">${Z.neu ? 'Datum ändern' : 'Neu starten'}</button>${Z.neu ? '<button class="neben" id="b-alles">Ältere Trainings wieder zeigen</button>' : ''}<p class="leise" style="margin-top:8px">Liegt der Tag heute oder später, beginnt auch der Plan dort neu, und gesetzte Haken verschwinden.</p>` : ''}
     <h3>Deine Daten auf diesem Gerät</h3><p class="leise">${eigene ? (quelle.zeigt.length ? `Stand: letztes Training vom ${kurz(isoNr(quelle.zeigt.at(-1).d))} ${quelle.zeigt.at(-1).d.slice(0, 4)}. ` : 'Seit deinem Start ist noch nichts eingetragen. ') : 'Zurzeit siehst du Beispieldaten. '}${speicherOk ? 'Alles bleibt in diesem Browser.' : 'Hier lässt sich nichts speichern, sichere deshalb als Datei.'}</p>
     <div class="zwei"><button id="sichern">Sichern</button><button id="wieder">Wiederherstellen</button></div>
-    <h3>Annahmen im Plan</h3>${punkte([...P.w.annahmen, ...feste])}${P.w.fehlt.length ? `<h3>Was gerade fehlt</h3>${punkte(P.w.fehlt)}` : ''}<p class="leise" style="margin-top:12px">Der Plan ersetzt keinen ärztlichen Rat.</p>`);
+    <h3>Annahmen im Plan</h3>${punkte([...P.w.annahmen, ...feste])}${P.w.fehlt.length ? `<h3>Was gerade fehlt</h3>${punkte(P.w.fehlt)}` : ''}<p class="leise" style="margin-top:12px">Der Plan ersetzt keinen ärztlichen Rat.</p>`}`);
   const inn = $('#blatt .in'); inn.scrollTop = oben;
-  const neu = k => { Z.geaendert[k] = true; planNeu(); speichere(); zeichnePlan(); einpassen(); zeigeVorgaben(inn.scrollTop); };
-  $('#blatt').querySelectorAll('[data-s] button').forEach(b => b.onclick = () => { const k = b.parentNode.dataset.s, v = klemm(V[k] + +b.dataset.d, { lang: 5, weit: 18 }[k] ?? 4, { std: 20, tage: 6, lang: 18, weit: 42 }[k]); V[k] = v; neu(k); });
-  $('#blatt').querySelectorAll('[data-k] button').forEach(b => b.onclick = () => { const k = b.parentNode.dataset.k, v = +b.dataset.v, a = ['rad', 'lauf', 'ruhe'].find(x => x !== k && V[x] === v); if (a) { V[a] = V[k]; Z.geaendert[a] = true; } V[k] = v; neu(k); }); // belegter Tag: beide tauschen
+  let wahl = heute; $('#v-schicht').querySelectorAll('button').forEach(b => b.onclick = () => { wahl = +b.dataset.i; $('#v-schicht').querySelectorAll('button').forEach(c => { c.classList.toggle('an', c === b); c.setAttribute('aria-pressed', c === b); }); });
+  $('#v-ok').onclick = () => {
+    const n = {}, nein = (t, k) => { $('#fehler').textContent = t; if (k) { $('#v-' + k).classList.add('falsch'); $('#v-' + k).focus(); } }; $('#blatt').querySelectorAll('.falsch').forEach(i => i.classList.remove('falsch'));
+    if (wahl == null) return nein('Bitte tipp an, welcher Tag heute ist.');
+    for (const [k, t] of [['ruhe', 'Der Ruhepuls'], ['max', 'Der Maximalpuls'], ['ftp', 'Der FTP-Wert']]) { const v = $('#v-' + k).value.trim(), [lo, hi] = GRENZEN[k]; if (!v) { n[k] = null; continue; } if (!/^\d+$/.test(v) || +v < lo || +v > hi) return nein(`${t} muss zwischen ${lo} und ${hi} liegen.`, k); n[k] = +v; }
+    if (n.ruhe && n.max && n.max - n.ruhe < 60) return nein('Ruhe- und Maximalpuls liegen zu dicht beieinander, bitte prüf beide.', 'max');
+    const p = /^(\d{1,2}):([0-5]\d)$/.exec($('#v-pace').value.trim()), s = p ? +p[1] * 60 + +p[2] : 0; if (!(s >= GRENZEN.pace[0] && s <= GRENZEN.pace[1])) return nein('Das Lauftempo braucht die Form 6:30 und muss zwischen 4:00 und 12:00 liegen.', 'pace');
+    n.pace = s; n.schicht = (((HEUTE - wahl) % 5) + 5) % 5; const neuerRhythmus = n.schicht !== V.schicht; if (neuerRhythmus) for (const id in Z.verschoben) if (+id.split('-')[0] >= montagVon(HEUTE)) delete Z.verschoben[id]; // Verschobenes gehörte zum alten Rhythmus
+    Z.vorgaben = n; sichtWoche = null; rechneAlles(); zeichne(); speichere(); schliesse(); if (speicherOk) melde(neuerRhythmus ? `Der Plan richtet sich jetzt nach deinem Rhythmus. Heute ist ${SCHICHT[wahl].name}.` : 'Gespeichert, der Plan ist neu gerechnet.');
+  };
+  if (erst) return;
   const start = n => { setzeNeustart(n); sichtWoche = null; rechneAlles(); zeichne(); speichere(); schliesse(); if (speicherOk) melde(n ? `Das Dashboard zählt jetzt ab ${kurz(n)}. Alles davor ist ausgeblendet.` : 'Das Dashboard zählt wieder alle Trainings.'); };
   if ($('#b-neustart')) $('#b-neustart').onclick = () => { const v = $('#f-neu').value, n = /^20\d\d-\d\d-\d\d$/.test(v) ? isoNr(v) : NaN; if (!(n <= HEUTE + 28)) { $('#f-neu').classList.add('falsch'); return melde('Bitte wähl ein Datum bis höchstens vier Wochen im Voraus.'); } start(n); };
   if ($('#b-alles')) $('#b-alles').onclick = () => start(0);
@@ -260,21 +269,17 @@ function zeigeTrainings() {
   const A = quelle.zeigt.filter(a => SPORT[a.art]).reverse().slice(0, 30);
   oeffne(`<h2 style="line-height:44px">Deine Trainings</h2><button class="haupt" id="b-neu" style="margin-top:6px">Training eintragen</button><button class="neben" id="b-export">Export laden</button><h3>${quelle.ab ? (quelle.ab > HEUTE ? 'Ab ' : 'Seit ') + kurz(quelle.ab) : eigene ? 'Zuletzt' : 'Zuletzt (Beispieldaten)'}</h3>${A.length ? `<ol>${liste(A)}</ol>` : '<p>Noch keine Trainings.</p>'}`); ladeKnoepfe();
 }
-function standText() {
-  const s = P.w.stand, test = testKommt('lauf'), pr = Math.round((s.ef - 1) * 100);
-  return `Dein Stand liegt bei ${mmss(s.s)} auf 10 km. Ausgangspunkt ist ${s.art === 'test' ? `dein Testlauf vom ${kurz(s.nr)}` : 'dein Training vor dem Planstart'}. ${pr > 0 ? `Du läufst bei gleichem Puls ${pr} % schneller, das ist eingerechnet. ` : ''}${s.schneller ? 'Schnellere Läufe seitdem sind eingerechnet. ' : ''}Lockere Läufe machen das Tempo nicht langsamer.${test ? ` Der nächste Testlauf steht am ${kurz(test.nr)} im Plan.` : ''}`;
-}
 function zeigePuls() {
-  const U = W.puls, f = W.form, w = P.w, t = w.tempo, folgt = (art, was) => { const x = testKommt(art), wie = art === 'schwimmen' ? 'Schwimm so ruhig, dass du nicht außer Atem kommst.' : 'Du kannst dabei in ganzen Sätzen reden.'; return x ? `${was} am ${TAGLANG[vonNr(x.nr).w]}, ${kurz(x.nr)}, misst es. Bis dahin gilt: ${wie}` : 'Hier zählt dein Gefühl: ' + wie; };
-  const z = (art, s) => `<li style="--f:${FARBE[art]}"><b style="font-weight:600">${SPORT[art]}</b><br>${s}</li>`;
-  oeffne(`<h2 style="line-height:44px">Puls und Form</h2><h3>Was für dich locker ist</h3><ol>${z('lauf', t ? `${mmss(t.locker[0])} bis ${mmss(t.locker[1])}\u00a0/km${w.pulsLocker ? `, höchstens ${w.pulsLocker} bpm` : ''}` : folgt('lauf', 'Dein Testlauf'))}${z('rad', w.pulsRad ? `höchstens ${w.pulsRad} bpm${w.neu && !w.eich.rad ? `, vorläufig aus dem Testlauf abgeleitet${testKommt('rad') ? `. Dein Radtest am ${kurz(testKommt('rad').nr)} misst es genau` : ''}` : ''}` : folgt('rad', 'Dein Radtest'))}${z('schwimmen', w.tempoS ? `${mmss(w.tempoS.locker[0])} bis ${mmss(w.tempoS.locker[1])} pro 100 m` : folgt('schwimmen', 'Dein Schwimmtest'))}</ol>
-    ${w.stand ? `<h3>Worauf das Lauftempo beruht</h3><p>${standText()}</p>` : ''}
+  const U = W.puls, f = W.form, w = P.w, fehlt = 'Trag Ruhepuls und Maximalpuls unter Vorgaben ein. Bis dahin gilt: Du kannst dabei in ganzen Sätzen reden.';
+  const z = (art, s) => `<li style="--f:${FARBE[art]}"><b style="font-weight:600">${SPORT[art]}</b><br>${s}</li>`, test = testKommt('schwimmen');
+  oeffne(`<h2 style="line-height:44px">Puls und Form</h2><h3>Was für dich locker ist</h3><ol>${z('lauf', w.pulsLocker ? `Puls unter ${w.pulsLocker} bpm, egal wie langsam das ist. Richtwert ${mmss(w.pace)}\u00a0/km` : fehlt)}${z('rad', w.pulsRad ? `Puls unter ${w.pulsRad} bpm${w.watt ? `, ${w.watt.locker[0]} bis ${w.watt.locker[1]} Watt` : ''}` : fehlt)}${z('schwimmen', w.tempoS ? `${mmss(w.tempoS.locker[0])} bis ${mmss(w.tempoS.locker[1])} pro 100 m` : `Schwimm so ruhig, dass du nicht außer Atem kommst.${test ? ` Die 400 m am ${kurz(test.nr)} messen es genauer.` : ''}`)}</ol>
+    ${w.zonen ? `<h3>Deine Pulszonen</h3><ol>${['sehr locker', 'locker', 'mittel', 'hart', 'sehr hart'].map((t, i) => `<li>Zone ${i + 1}, ${t}: ${w.zonen[i]} bis ${w.zonen[i + 1]} bpm</li>`).join('')}</ol><p class="leise" style="margin-top:8px">Etwa 80 % deiner Zeit gehören in Zone 1 und 2.${P.V.ruhe ? ` Liegt dein Ruhepuls bei ${P.V.ruhe + REGEL.ruhePlus} oder höher, trainier nur locker oder mach Pause.` : ''}</p>` : ''}
     <h3>Puls</h3><p>${!U ? 'Noch keine Einheit mit Puls.' : `${woche(U.m)} lag dein Puls im Schnitt bei ${komma(U.schnitt, 0)} bpm${W.sicht === 'alle' ? '' : ' (' + SPORT[W.sicht] + ')'}. Die Karte zeigt je Wochentag den niedrigsten und höchsten Durchschnitt.`}</p>
     <h3>Form</h3><p>${f.da ? `${komma(f.skala, 0)} von 100, ${f.wort}. ` : ''}Unter 25 bist du erschöpft, ab 50 bereit, ab 75 ausgeruht. Die Zahl vergleicht dein Training der letzten Tage mit dem der letzten Wochen, über alle Sportarten.</p>`);
 }
 const KARTEN = {
   aktiv: () => ['Aktivität', 'Die Balken zeigen, an welchem Tag und zu welcher Tageszeit du trainiert hast. Je länger der Balken, desto länger die Einheit. Orange ist Laufen, Gelb Rad, Blau Schwimmen.', `<h3>${W.aktiv.diese ? 'Diese Woche' : woche(W.aktiv.mo)}</h3><ol>${liste(W.aktiv.W) || '<li>Noch keine Einheit.</li>'}</ol>`],
-  dna: () => ['Performance DNA', 'Fitness ist dein Training der letzten Wochen, Ermüdung das der letzten Tage, über alle Sportarten. Je weiter die Stränge auseinanderliegen, desto größer ist dein Rückstand an Erholung.', `<h3>Form heute</h3><p>Fitness minus Ermüdung. Über null bist du erholt, unter null trägst du Müdigkeit mit.${W.ab ? ' Beide beginnen bei 80 % vom Startumfang deines Plans.' : ''}</p>`],
+  dna: () => ['Performance DNA', 'Fitness ist dein Training der letzten Wochen, Ermüdung das der letzten Tage, über alle Sportarten. Je weiter die Stränge auseinanderliegen, desto größer ist dein Rückstand an Erholung.', `<h3>Form heute</h3><p>Fitness minus Ermüdung. Über null bist du erholt, unter null trägst du Müdigkeit mit.${W.ab ? ' Beide beginnen bei 80 % deiner ersten Trainingswoche.' : ''}</p>`],
   geist: () => { const G = W.geist[GEIST], V = VERGLEICH[GEIST], strecke = k => GEIST === 'schwimmen' ? komma(k * 1000, 0) + ' m' : komma(k) + ' km';
     let v = null; const Z = G.wochen.map(w => { const d = w.s && v ? Math.round(v) - Math.round(w.s) : null; if (w.s) v = w.s; return `<li>${woche(w.mo)}: ${w.n ? `${strecke(w.km)} in ${dauer(Math.round(w.min))}` : 'nichts'}${w.s ? `<br><span class="leise">${V.t} in ${mmss(w.s)}</span>${d == null ? '' : ` <span style="color:${d >= 0 ? TON.gut : TON.hart}">${vz(d, mmss)}</span>`}` : w.n ? '<br><span class="leise">zu kurz, ohne Distanz oder ohne Puls, darum kein Vergleich</span>' : ''}</li>`; }).reverse().slice(0, 12).join('');
     return ['Ghost Mode: ' + SPORT[GEIST], `Jede Woche trittst du gegen deine letzte Woche mit ${SPORT[GEIST]} an. ${GEIST === 'schwimmen' ? 'Verglichen wird dein Tempo samt Pausen, umgerechnet auf 1.000 m. Der Puls zählt hier nicht, weil Uhren ihn im Wasser schlecht messen.' : `Verglichen wird, wie lange du ${G.lim ? `bei Puls ${G.lim}` : 'bei gleichem Puls'} für ${V.t} brauchen würdest. So ist auch lockeres Training fair vergleichbar.`} Tests zählen nicht mit.`,
@@ -287,10 +292,15 @@ for (const k of ['aktiv', 'dna', 'puls', 'geist', 'welle', 'form']) {
 }
 document.addEventListener('touchstart', () => { }, { passive: true }); // Safari zeigt gedrückte Knöpfe nur mit Touch-Empfänger
 
+function muedeKlick() {
+  if (P.muede) { Z.muede = null; planNeu(); speichere(); zeichnePlan(); einpassen(); return; }
+  const g = P.V.ruhe ? ` oder dein Ruhepuls bei ${P.V.ruhe + REGEL.ruhePlus} oder höher liegt` : ' oder dein Ruhepuls deutlich höher ist als sonst';
+  Z.muede = HEUTE; planNeu(); speichere(); zeichnePlan(); einpassen(); melde(`Heute steht nur noch Lockeres im Plan, Pause ist auch in Ordnung. Das gilt, wenn du sehr schlecht geschlafen hast${g}.`, 9000);
+}
 function krankKlick() {
   const neu = () => { planNeu(); speichere(); zeichnePlan(); einpassen(); };
   if (P.krank) { if (Z.krank.von >= HEUTE) Z.krank = null; else Z.krank.bis = HEUTE; neu(); melde('Schön, dass du wieder da bist. Die nächsten 7 Tage laufen mit halbem Umfang.'); if (!Z.krank) melde('Die Pause ist zurückgenommen.'); return; }
-  oeffne(`<h2 style="line-height:44px">Plan pausieren?</h2><p>Ab heute pausieren alle Einheiten. Wenn du wieder fit bist, beginnt der Plan eine Woche lang mit halbem Umfang und ohne Intensives. Verpasstes wird nicht nachgeholt.</p><p style="margin-top:12px;color:#ffb28c">Der Plan ersetzt keinen ärztlichen Rat. Bei Fieber, Brustschmerzen oder anhaltenden Beschwerden geh bitte zu einer Ärztin oder einem Arzt.</p><button class="haupt" id="pausiere">Plan pausieren</button>`);
+  oeffne(`<h2 style="line-height:44px">Plan pausieren?</h2><p>Ab heute pausieren alle Einheiten. Wenn du wieder fit bist, beginnt der Plan eine Woche lang mit halbem Umfang und ohne Intensives. Verpasstes wird nicht nachgeholt.</p><p style="margin-top:12px;color:#ffb28c">Der Plan ersetzt keinen ärztlichen Rat. Bei Brustschmerz, Schwindel oder ungewöhnlicher Atemnot sofort aufhören und ärztlich abklären lassen, im Notfall 112 rufen.</p><button class="haupt" id="pausiere">Plan pausieren</button>`);
   $('#pausiere').onclick = () => { Z.krank = { von: HEUTE, bis: null }; neu(); schliesse(); };
 }
 
@@ -326,3 +336,4 @@ function zeigeAnsicht(plan) {
   rahmen(); $('#rolle').scrollTop = 0; einpassen();
 }
 if (!speicherOk) melde('Hier lässt sich nichts speichern. Die App läuft weiter, vergisst aber beim Schließen deine Änderungen.');
+if (eigene && Z.vorgaben.schicht == null && !P.vorbei) { zeigeAnsicht(true); zeigeVorgaben(0, true); } // Regelwerk einmal einrichten
