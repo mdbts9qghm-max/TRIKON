@@ -115,7 +115,7 @@ canvas,svg{display:block}
 
 /* Zwei Ansichten, 0,4 s Überblendung. Deckkraft liegt auf den Karten selbst, damit das Glas dabei erhalten bleibt */
 .d,.p{transition:opacity .4s,visibility 0s}
-body:not(.plan) .p,body.plan .d{opacity:0!important;visibility:hidden;transition:opacity .4s,visibility 0s .4s}
+body:not(.plan) .p,body.plan .d,body.alltag .p:not(.a),body:not(.alltag) .a{opacity:0!important;visibility:hidden;transition:opacity .4s,visibility 0s .4s}
 #rolle{position:fixed;inset:0;height:100dvh;overflow:hidden;overflow:clip}
 #mass{position:fixed;left:0;top:0;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .tipp{position:relative}
@@ -149,13 +149,13 @@ body.plan #ich{font-size:16px}
 #woche{left:100px;top:410px;width:1315px;height:330px}
 #weg{left:100px;top:760px;width:860px;height:295px}
 #darum{left:980px;top:760px;width:435px;height:295px}
-#werkzeug{right:25px;top:86px;display:flex;gap:12px}
-#werkzeug .pille,.gross{height:44px;border-radius:22px;padding:0 18px;font-size:16px}
-#werkzeug .pille .ico{width:18px;height:18px}
-#ziel .cd{display:flex;align-items:baseline;gap:10px;color:#ff8145;margin-top:9px}
-#ziel .cd b{font-size:56px;line-height:60px;font-weight:500;letter-spacing:-2px;font-variant-numeric:tabular-nums}
-#ziel .cd span{font-size:20px}
-#ziel .cd em{margin-left:auto;font-style:normal;color:var(--tx)}
+#werkzeug,#werkzeug2{right:25px;top:86px;display:flex;gap:12px}
+#werkzeug .pille,#werkzeug2 .pille,.gross{height:44px;border-radius:22px;padding:0 18px;font-size:16px}
+#werkzeug .pille .ico,#werkzeug2 .pille .ico{width:18px;height:18px}
+#ziel .cd,#a-serie .cd{display:flex;align-items:baseline;gap:10px;color:#ff8145;margin-top:9px}
+#ziel .cd b,#a-serie .cd b{font-size:56px;line-height:60px;font-weight:500;letter-spacing:-2px;font-variant-numeric:tabular-nums}
+#ziel .cd span,#a-serie .cd span{font-size:20px}
+#ziel .cd em,#a-serie .cd em{margin-left:auto;font-style:normal;color:var(--tx)}
 #ziel .di{display:flex;justify-content:space-between;margin-top:9px}
 .di span{display:flex;align-items:center;gap:7px;white-space:nowrap}
 .di .ico{width:20px;height:20px}
@@ -187,8 +187,8 @@ body.plan #ich{font-size:16px}
 #prognose .z{display:flex;align-items:center;gap:10px;height:29px;white-space:nowrap}
 #prognose .z .ico{width:20px;height:20px}
 #prognose .z b{margin-left:auto;font-weight:500;font-variant-numeric:tabular-nums}
-#woche .pfeil{width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.1);display:grid;place-items:center;flex:none}
-#woche .pfeil:disabled{opacity:.3}
+#woche .pfeil,#a-habits .pfeil{width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.1);display:grid;place-items:center;flex:none}
+#woche .pfeil:disabled,#a-habits .pfeil:disabled{opacity:.3}
 #woche .stunden{margin-left:auto;text-align:right;white-space:nowrap}
 #tage{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:8px}
 .tagsp{border-radius:16px;padding:0 0 4px}
@@ -202,9 +202,51 @@ body.plan #ich{font-size:16px}
 #darum .g b{display:block;font-weight:600;color:#ffb28c}
 #darum .g{line-height:20px}
 
+/* Habits und To-dos */
+#a-heute{left:100px;top:150px;width:420px;height:240px}
+#a-serie{left:540px;top:150px;width:420px;height:240px}
+#a-verlauf{left:980px;top:150px;width:435px;height:240px}
+#a-habits{left:100px;top:410px;width:860px;height:645px}
+#a-todo{left:980px;top:410px;width:435px;height:645px}
+.ringe{display:flex;align-items:center;gap:24px;margin-top:7px}.ringe>svg{flex:none}.ringe>div{flex:1;min-width:0}.ringe p{margin-top:6px}
+.a .z{display:flex;align-items:center;gap:10px;height:28px;white-space:nowrap}
+.a .z .ico{width:20px;height:20px;flex:none;color:var(--f,var(--mu2))}
+.a .z>span{overflow:hidden;text-overflow:ellipsis}
+.a .z b{margin-left:auto;font-weight:500;font-variant-numeric:tabular-nums}
+#a-serie .cd{margin-top:2px;margin-bottom:5px}#a-serie .cd b{line-height:58px}#a-serie .cd span{white-space:nowrap}#a-serie .cd em{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hz{display:grid;grid-template-columns:minmax(0,1fr) repeat(7,62px);align-items:center;height:64px}
+.hkopf{height:46px;text-align:center;color:var(--mu2);line-height:18px}.hkopf small{display:block;font-size:16px}.hkopf .jetzt{color:#ff8145}
+.hliste{max-height:520px;overflow-y:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.hname{display:flex;align-items:center;gap:12px;height:60px;min-width:0;text-align:left;padding-right:8px}
+.hname>.ico{color:var(--f);width:24px;height:24px;flex:none}.hname>span{min-width:0}
+.hname b{display:block;font-weight:500;font-size:17px;line-height:21px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hname span span{color:var(--mu2);line-height:20px}
+.hk{width:62px;height:62px;display:grid;place-items:center}
+.hk i{position:relative;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:16px;font-variant-numeric:tabular-nums;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.22);transition:transform .15s}
+.hk i::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--f) var(--a),transparent 0);-webkit-mask:radial-gradient(circle,transparent 18px,#000 18.500px);mask:radial-gradient(circle,transparent 18px,#000 18.500px)}
+.hk.ja i{background:var(--f);color:#1b1510;box-shadow:0 0 16px -3px var(--f)}.hk.ja .ico{stroke-width:2.6}
+.hk.jetzt:not(.ja) i{box-shadow:inset 0 0 0 2px rgba(255,255,255,.62)}
+.hk.frei:not(.ja) i{background:none;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.08)}
+.hk:disabled{opacity:.45;cursor:default}.hk:active:not(:disabled) i{transform:scale(.88)}
+.hleer{margin-top:14px}.ideen{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.ideen button{display:flex;align-items:center;gap:12px;height:64px;padding:0 16px;border-radius:18px;background:rgba(255,255,255,.075);text-align:left}.ideen .ico{color:var(--f);width:24px;height:24px;flex:none}
+.tliste{max-height:560px;overflow-y:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.hliste,.tliste{padding-bottom:22px;-webkit-mask-image:linear-gradient(#000 calc(100% - 26px),transparent);mask-image:linear-gradient(#000 calc(100% - 26px),transparent)}
+.tliste h3{font-size:16px;font-weight:600;color:#ffb28c;margin:10px 0 0;line-height:22px}
+.tz{display:flex;align-items:center;min-height:60px}
+.tk{width:60px;height:60px;flex:none;display:grid;place-items:center start}
+.tk i{margin-left:4px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.4)}
+.tz.fertig .tk i{background:#8fd99a;color:#1b1510;box-shadow:none}.tk .ico{width:19px;height:19px;stroke-width:2.6}
+.tt{flex:1;min-width:0;min-height:60px;text-align:left;padding:6px 0;line-height:20px}
+.tt b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:500;overflow-wrap:anywhere}.tt b em{font-style:normal;font-weight:700;color:#ff8145}
+.tt span{color:var(--mu2)}.tt .rot{color:#ff9d8d}.tz.fertig b{color:var(--mu2);text-decoration:line-through}
+.tt.tr{display:flex;align-items:center;gap:12px;width:100%}.tt.tr .ico{color:var(--f);width:24px;height:24px;flex:none}.tt.tr span{margin-left:auto}
+#blatt .sym12{display:grid;grid-template-columns:repeat(6,1fr)}#blatt .sym12 .ico{width:24px;height:24px;margin:0 auto;color:var(--f)}#blatt .sym12 .an .ico{color:#1b1510}
+#h-farbe i{display:block;width:26px;height:26px;border-radius:50%;margin:auto}#h-farbe .an{background:rgba(255,255,255,.09);box-shadow:inset 0 0 0 2px #fff}
+.stufe button:disabled{opacity:.3}
+
 /* Hochformat: Plan-Karten untereinander und scrollbar */
 body.plan.hoch #rolle{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
-body.plan.hoch #buehne{width:834px;height:auto;padding:266px 25px 40px;overflow:hidden}
+body.plan.hoch #buehne{width:834px;height:auto;padding:266px 25px 40px;overflow:hidden;overflow:clip}
 body.plan.hoch #buehne>.karte.p{position:relative;left:0;top:0;width:784px;height:auto;margin-bottom:20px;min-height:0}
 body.hoch.plan .bg{inset:0}
 body.hoch.plan #licht{background:radial-gradient(620px 430px at 50% 190px,rgba(230,140,60,.20),transparent 72%),radial-gradient(800px 700px at 50% 900px,rgba(122,70,32,.30),transparent 72%),#0a0806}
@@ -217,7 +259,10 @@ body.hoch.plan #woche .stunden{order:2;margin-left:0}
 body.hoch.plan #woche .zus{order:2;flex:1 0 45%;margin-left:4px}
 body.hoch.plan #woche .stunden+.pfeil{margin-left:auto}
 body.hoch.plan .nav{left:calc(25px + var(--i)*60px);top:188px}
-body.hoch.plan #werkzeug{top:192px}
+body.hoch.plan #werkzeug,body.hoch.plan #werkzeug2{top:192px}
+body.hoch.plan.alltag .karte.p:not(.a),body.hoch.plan:not(.alltag) .karte.a{display:none}
+body.hoch.plan #a-verlauf svg{width:100%;height:auto}
+body.hoch.plan .hliste,body.hoch.plan .tliste{max-height:none;overflow:visible;padding:0;-webkit-mask-image:none;mask-image:none}
 body.hoch.plan #tage{display:block}
 body.hoch.plan .tagsp{display:flex;align-items:center;gap:8px;padding:0;margin-bottom:6px}
 body.hoch.plan .tagsp h3{width:104px;flex:none;text-align:left}
@@ -310,6 +355,15 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
   <section id="woche" class="karte glas p"></section>
   <section id="weg" class="karte glas p"></section>
   <section id="darum" class="karte glas p"></section>
+  <div id="werkzeug2" class="p a">
+    <button id="h-neu" class="pille glas tipp"></button>
+    <button id="t-neu" class="pille glas tipp"></button>
+  </div>
+  <section id="a-heute" class="karte glas p a"></section>
+  <section id="a-habits" class="karte glas p a"></section>
+  <section id="a-todo" class="karte glas p a"></section>
+  <section id="a-serie" class="karte glas p a"></section>
+  <section id="a-verlauf" class="karte glas p a"></section>
 </div></div>
 <div id="ebene" hidden><div id="blatt" class="glas" role="dialog" aria-modal="true" tabindex="-1"></div></div>
 <div id="meldung" role="status" hidden></div>
@@ -463,10 +517,11 @@ const JETZT = new Date();
 let HEUTE = tagnr(JETZT.getFullYear(), JETZT.getMonth(), JETZT.getDate());
 /*PARSE.JS*/
 /*PLAN.JS*/
+/*ALLTAG.JS*/
 
 /* ---------- Teil 7.4: Speichern, nur in diesem Browser ---------- */
 const LAGER = 'training-os';
-const leerZustand = () => ({ v: 1, name: null, akt: null, vorgaben: { ...VORGABEN }, haken: {}, verschoben: {}, krank: null, start: null, neu: null, muede: null, regel: 1, wochen: [] });
+const leerZustand = () => ({ v: 1, name: null, akt: null, vorgaben: { ...VORGABEN }, haken: {}, verschoben: {}, krank: null, start: null, neu: null, muede: null, regel: 1, wochen: [], habits: [], getan: {}, todos: [] });
 let speicherOk = true, Z = leerZustand();
 const istTag = x => Number.isInteger(x) && x >= 0 && x <= 6;
 // Prüft alles, was aus Speicher oder Sicherungsdatei kommt
@@ -483,7 +538,7 @@ function pruefeZustand(x) {
   if (Number.isInteger(x.muede)) n.muede = x.muede; if (Number.isInteger(x.start)) n.start = x.start; if (Number.isInteger(x.neu)) n.neu = x.neu;
   if (Array.isArray(x.wochen)) n.wochen = x.wochen.filter(w => w && Number.isInteger(w.mo) && w.phase in PHASEN && Number.isFinite(w.soll) && Array.isArray(w.e)).map(w => ({ mo: w.mo, phase: w.phase, erholung: !!w.erholung, auftakt: !!w.auftakt, soll: w.soll, sig: String(w.sig), fest: !!w.fest, ...(Number.isInteger(w.zy) && w.zy >= 1 && w.zy <= 8 && w.typ in WOCHENTYP && Number.isFinite(w.q) ? { zy: w.zy, pos: Number(w.pos) || 0, typ: w.typ, q: w.q, vor: !!w.vor, anker: istTag(w.anker) ? w.anker : null } : {}),
     e: w.e.filter(e => e && id.test(e.id) && TITEL[e.art + '-' + e.typ] && istTag(e.tag) && Number.isFinite(e.min) && zahlOk(e.km)).map(e => ({ slot: e.id.split('-')[1], id: e.id, art: e.art, typ: e.typ, tag: e.tag, min: e.min, km: e.km ?? null, hart: Number(e.hart) || 0, intensiv: !!e.intensiv, pause: !!e.pause, zeit: [0, 1, 2].includes(e.zeit) ? e.zeit : null })) }));
-  return n;
+  pruefeAlltag(x, n); return n;
 }
 try {
   const roh = localStorage.getItem(LAGER);
@@ -533,6 +588,7 @@ function leinwand(c, w, h) {
 }
 // Beim Antippen von Feldern rückt mancher Browser die Bühne zurecht: seitlich nie, senkrecht nur im Hochformat des Plans
 $('#rolle').addEventListener('scroll', e => { const r = e.target; if (r.scrollLeft) r.scrollLeft = 0; if (r.scrollTop && !(planAn && document.body.classList.contains('hoch'))) r.scrollTop = 0; });
+$('#buehne').addEventListener('scroll', e => { e.currentTarget.scrollLeft = e.currentTarget.scrollTop = 0; }); // ältere Browser ohne overflow: clip
 addEventListener('resize', einpassen); addEventListener('orientationchange', () => setTimeout(einpassen, 250));
 
 /* ---------- Symbole ---------- */
@@ -547,7 +603,9 @@ const ICO = {
   ton: 'M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4', wellen: 'M3 8c3-4 6 4 9 0s6 4 9 0M3 15c3-4 6 4 9 0s6 4 9 0',
   geist: 'M5 20V11a7 7 0 0 1 14 0v9l-2.4-2-2.3 2-2.3-2-2.3 2-2.3-2zM9.5 11v.01M14.5 11v.01', uhr: 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2.5 2M9.5 2h5',
   berg: 'M3 19l6-11 4 6 2-3 6 8z', blitz: 'M13 3L5 14h6l-1 7 8-11h-6z', flagge: 'M6 21V4h11l-2 4 2 4H6', ziel: 'M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
-  foto: 'M4 7h4l1.5-2h5L16 7h4v12H4zM12 16a3.3 3.3 0 1 0 0-6.6 3.3 3.3 0 0 0 0 6.6z', lupe: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l4.5 4.5', dreh: 'M20 12a8 8 0 1 1-2.5-5.8M20 3v4h-4', ebenen: 'M12 4l9 5-9 5-9-5zM4 14l8 4.5 8-4.5'
+  foto: 'M4 7h4l1.5-2h5L16 7h4v12H4zM12 16a3.3 3.3 0 1 0 0-6.6 3.3 3.3 0 0 0 0 6.6z', lupe: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l4.5 4.5', liste: 'M10 6h10M10 12h10M10 18h10M3.5 6l1.3 1.300L7.3 4.800M3.5 12l1.3 1.300L7.3 10.800M3.5 18l1.3 1.300L7.3 16.8',
+  stern: 'M12 3.500l2.6 5.4 5.9.8-4.3 4.1 1.050 5.900L12 16.900l-5.250 2.8 1.050-5.900L3.5 9.700l5.9-.800z', tropfen: 'M12 3.500s6 6.5 6 10.700a6 6 0 0 1-12 0C6 10 12 3.5 12 3.500z', mond: 'M19.5 14.500A8 8 0 0 1 9.5 4.500a8 8 0 1 0 10 10z', buch: 'M12 6.500C10 5 7 4.5 3.5 5v13.500c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.500V5C17 4.5 14 5 12 6.500zM12 6.500V20',
+  dehnen: 'M12 5.800a1.7 1.7 0 1 0 0-.1M12 9v5M5 7l7 3 7-3M12 14l-5 6M12 14l5 6', apfel: 'M12 8c-2-1.5-7-1.5-7 4.5 0 4.5 3 8 5 8 1 0 1.3-.5 2-.500s1 .5 2 .500c2 0 5-3.5 5-8C19 6.5 14 6.5 12 8zM12 8c0-2 1-4 3-4.5', sonne: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2.500v2M12 19.500v2M2.5 12h2M19.5 12h2M5.3 5.300l1.4 1.400M17.3 17.300l1.4 1.400M5.3 18.700l1.4-1.400M17.3 6.700l1.4-1.4', handy: 'M7.5 3h9v18h-9zM11 18h2', waage: 'M4 5h16v15H4zM8.5 9.500a5 5 0 0 1 7 0L12 13z', dreh: 'M20 12a8 8 0 1 1-2.5-5.8M20 3v4h-4', ebenen: 'M12 4l9 5-9 5-9-5zM4 14l8 4.5 8-4.5'
 };
 const ico = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[n]}"/></svg>`;
 const kopf = (i, t, z = '') => `<div class="sym">${ico(i)}</div><h2 class="titel">${t}</h2><div class="zeit">${z}</div>`;
@@ -566,9 +624,9 @@ function rahmen() {
   $('#beispiel').hidden = eigene; $('#beispiel').textContent = 'Beispiel · eigene Daten laden';
 }
 {
-  ['raster', 'kalender', 'puls', 'herz', 'regler'].forEach((n, i) => {
+  ['raster', 'kalender', 'liste', 'puls', 'herz', 'regler'].forEach((n, i) => {
     const b = document.createElement('button'); b.className = 'nav rund ein ' + (i ? 'glas' : 'an'); b.style.cssText = `--i:${i};--n:${i + 2}`;
-    b.setAttribute('aria-label', ['Dashboard', 'Trainingsplan', 'Deine Trainings', 'Puls und Form', 'Vorgaben'][i]); b.onclick = () => i < 2 ? zeigeAnsicht(i === 1) : [zeigeTrainings, zeigePuls, zeigeVorgaben][i - 2]();
+    b.setAttribute('aria-label', ['Dashboard', 'Trainingsplan', 'Habits und To-dos', 'Deine Trainings', 'Puls und Form', 'Vorgaben'][i]); b.onclick = () => i < 3 ? zeigeAnsicht(i) : [zeigeTrainings, zeigePuls, zeigeVorgaben][i - 3]();
     b.innerHTML = ico(n); $('#buehne').insertBefore(b, $('#gruss'));
   });
   $('#sicht').innerHTML = [['alle', 'raster', 'Alle'], ...ARTEN.map(a => [a, a, SPORT[a]])].map(([a, i, t]) => `<button class="pille glas" data-a="${a}">${ico(i)}<span>${t}</span></button>`).join('');
@@ -860,7 +918,7 @@ function zeichne() { // Dashboard und Plan neu aufbauen, auch nach neuen Daten
   if (RUHIG) { const einmal = () => malen.forEach(f => f(0, 1)); groessen.push(einmal); einmal(); }
 }
 /*ANSICHT.JS*/
-zeichne(); speichere();
+starteAlltag(); zeichne(); speichere();
 if (!RUHIG) {
   const lauf = ms => {
     requestAnimationFrame(lauf); if (document.hidden) return;
@@ -872,7 +930,7 @@ if (!RUHIG) {
   requestAnimationFrame(lauf);
 }
 // Neuer Tag, während die App offen war: neu rechnen
-document.addEventListener('visibilitychange', () => { const d = new Date(), n = tagnr(d.getFullYear(), d.getMonth(), d.getDate()); if (!document.hidden && n !== HEUTE) { HEUTE = n; rechneAlles(); zeichne(); speichere(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) tagGewechselt(); });
 </script>
 </body>
 </html>

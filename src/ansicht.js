@@ -53,7 +53,7 @@ function zeichnePlan() {
     P.gesamt = ges; u = `<div class="z" style="margin-top:3px"><b style="margin:0">Gesamt</b><b style="color:#ff8145">${spanne(ges)}</b></div><div class="leise" style="line-height:20px">mit 5 bis 10 min Wechsel (Annahme). ${gut ? 'Im' : 'Achtung, nicht sicher im'} Zeitlimit: Schwimmen ${hms(ZIEL.limit.schwimmen * 60)}, mit Rad ${hms(ZIEL.limit.schwimmenRad * 60)}</div>`;
   } else u = `<div class="leise" style="margin-top:7px;line-height:20px">Gesamtzeit und Vergleich mit den Zeitlimits (Schwimmen ${hms(ZIEL.limit.schwimmen * 60)}, mit Rad ${hms(ZIEL.limit.schwimmenRad * 60)}) kommen, sobald alle drei Zeiten da sind.</div>`;
   $('#prognose').innerHTML = pk('ziel', 'Prognose', 'Zeitspannen') + '<div style="height:4px"></div>' + z('schwimmen', G.schwimmen) + z('rad', G.rad) + z('lauf', G.lauf) + u;
-  zeichneWoche(); maleWeg();
+  zeichneWoche(); maleWeg(); zeichneAlltag();
   $('#darum').innerHTML = pk('frage', 'Darum dieser Plan') + (P.gruende.length ? P.gruende.map(g => `<div class="g"><b>${g.wert}</b>${g.satz}</div>`).join('') : '<div class="g">Der Wettkampf liegt hinter dir, darum gibt es hier nichts mehr zu steuern.</div>');
 }
 
@@ -330,9 +330,10 @@ $('#sicherung').onchange = async e => {
   } catch { melde('Das ist keine Sicherung aus dieser App.'); }
 };
 
-function zeigeAnsicht(plan) {
-  planAn = plan; document.body.classList.toggle('plan', plan); $('#ansichtname').textContent = plan ? 'Trainingsplan' : 'Dashboard';
-  document.querySelectorAll('button.nav').forEach((b, i) => { const an = (i === 1) === plan && i < 2; b.classList.toggle('an', an); b.classList.toggle('glas', !an); b.setAttribute('aria-current', an ? 'page' : 'false'); });
+let ansicht = 0; // 0 Dashboard, 1 Trainingsplan, 2 Habits und To-dos
+function zeigeAnsicht(a) {
+  ansicht = +a; planAn = ansicht > 0; document.body.classList.toggle('plan', planAn); document.body.classList.toggle('alltag', ansicht === 2); $('#ansichtname').textContent = ['Dashboard', 'Trainingsplan', 'Habits und To-dos'][ansicht]; if (ansicht === 2) { hWoche = null; zeichneAlltag(); }
+  document.querySelectorAll('button.nav').forEach((b, i) => { const an = i === ansicht; b.classList.toggle('an', an); b.classList.toggle('glas', !an); b.setAttribute('aria-current', an ? 'page' : 'false'); });
   rahmen(); $('#rolle').scrollTop = 0; einpassen();
 }
 if (!speicherOk) melde('Hier lässt sich nichts speichern. Die App läuft weiter, vergisst aber beim Schließen deine Änderungen.');

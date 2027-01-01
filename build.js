@@ -8,7 +8,7 @@ const { liesDatei, vereine, csvAusZip } = require('./src/parse.js');
   const src = n => fs.readFileSync(path.join(__dirname, 'src', n), 'utf8');
   let html = src('vorlage.html');
   const setze = (marke, text) => { if (html.split(marke).length !== 2) throw new Error('Marke fehlt: ' + marke); html = html.replace(marke, () => text); };
-  setze('/*PARSE.JS*/', src('parse.js').replace("'use strict';\n", '')); setze('/*PLAN.JS*/', src('plan.js')); setze('/*ANSICHT.JS*/', src('ansicht.js'));
+  setze('/*PARSE.JS*/', src('parse.js').replace("'use strict';\n", '')); setze('/*PLAN.JS*/', src('plan.js')); setze('/*ALLTAG.JS*/', src('alltag.js')); setze('/*ANSICHT.JS*/', src('ansicht.js'));
   setze('/*ICON*/', 'data:image/svg+xml,' + encodeURIComponent(src('icon.svg').trim())); // apple-touch-icon.png ist dasselbe Bild in 180 x 180, iOS nimmt nur PNG
   if (dateien.length) {
     let akt = [];
