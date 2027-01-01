@@ -741,9 +741,9 @@ function bauWoche(o, w, schicht) {
     return e;
   }
   const plan = WOCHENTYP[o.typ], hat = t => plan.some(d => d.includes(t)), rest = radG - fahrt;
-  // Die zwei kürzeren Fahrten teilen sich den Rest. Am Schlaftag sind es höchstens 60 Minuten
+  // Die zwei kürzeren Fahrten teilen sich den Rest. Am Schlaftag sind es höchstens 60 Minuten und nie mehr als bei der anderen
   const ruhig = plan.findIndex(d => d.includes('r-locker')), amSchlaftag = SCHICHT[schicht(ruhig)].k === 'S';
-  let rl = o.radtest ? rest - Math.max(50, r5(rest * .5)) : amSchlaftag ? klemm(r5(rest * .47), Math.min(45, rest - 30), 60) : r5(rest * .5); if (amSchlaftag) rl = Math.min(rl, 60); const ra = rest - rl;
+  let rl = amSchlaftag ? ab5(rest * .48) : r5(rest * .5); if (o.radtest) rl = Math.min(rl, rest - 50); if (amSchlaftag) rl = Math.min(rl, 60); const ra = rest - rl;
   // Schwimmen: kurz sind 20 bis 30 Minuten, am Schlaftag höchstens 60, die andere Einheit bekommt den Rest
   const kmBei = min => Math.floor(min * 60 / w.s100) / 10, erste = hat('s-kurz') ? r1(klemm(schwimm * .35, kmBei(20) + .1, kmBei(30))) : hat('s-technik') ? r1(Math.min(schwimm * .5, kmBei(60))) : r1(schwimm * .45), zweite = r1(schwimm - erste);
   const meile = o.schwimm.meile ? Math.max(2, r1(schwimm * .55)) : null, KM = { 's-kurz': erste, 's-technik': erste, 's-locker': hat('s-technik') ? zweite : erste, 's-int': zweite }; if (meile) { for (const k in KM) KM[k] = r1(schwimm - meile); KM['s-locker'] = meile; }
