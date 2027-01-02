@@ -216,7 +216,7 @@ body.plan #ich{font-size:16px}
 #a-serie .cd{margin-top:2px;margin-bottom:5px}#a-serie .cd b{line-height:58px}#a-serie .cd span{white-space:nowrap}#a-serie .cd em{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hz{display:grid;grid-template-columns:minmax(0,1fr) repeat(7,62px);align-items:center;height:64px}
 .hkopf{height:46px;text-align:center;color:var(--mu2);line-height:18px}.hkopf small{display:block;font-size:16px}.hkopf .jetzt{color:#ff8145}
-.hliste{max-height:520px;overflow-y:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.hliste{overflow-y:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .hname{display:flex;align-items:center;gap:12px;height:60px;min-width:0;text-align:left;padding-right:8px}
 .hname>.ico{color:var(--f);width:24px;height:24px;flex:none}.hname>span{min-width:0}
 .hname b{display:block;font-weight:500;font-size:17px;line-height:21px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hname span span{color:var(--mu2);line-height:20px}
@@ -227,10 +227,16 @@ body.plan #ich{font-size:16px}
 .hk.jetzt:not(.ja) i{box-shadow:inset 0 0 0 2px rgba(255,255,255,.62)}
 .hk.frei:not(.ja) i{background:none;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.08)}
 .hk:disabled{opacity:.45;cursor:default}.hk:active:not(:disabled) i{transform:scale(.88)}
-.hleer{margin-top:14px}.ideen{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
-.ideen button{display:flex;align-items:center;gap:12px;height:64px;padding:0 16px;border-radius:18px;background:rgba(255,255,255,.075);text-align:left}.ideen .ico{color:var(--f);width:24px;height:24px;flex:none}
-.tliste{max-height:560px;overflow-y:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.hliste,.tliste{padding-bottom:22px;-webkit-mask-image:linear-gradient(#000 calc(100% - 26px),transparent);mask-image:linear-gradient(#000 calc(100% - 26px),transparent)}
+.hleer{margin-top:10px}.hleer+.vor{margin-top:6px}
+#a-habits,#a-todo{display:flex;flex-direction:column}#a-habits>*,#a-todo>*{flex:none}
+#a-habits>.hliste,#a-todo>.tliste{flex:0 1 auto;min-height:0}
+.vor{margin-top:auto;padding-top:8px}.ikopf{display:flex;align-items:center;justify-content:space-between;height:34px}.ikopf h3{font-size:16px;font-weight:600;color:#ffb28c}
+.ikopf button{display:flex;align-items:center;gap:7px;height:34px;padding:0 4px;color:var(--mu2)}.ikopf .ico{width:17px;height:17px}
+.ideen{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}.ideen.drei{grid-template-columns:repeat(3,minmax(0,1fr))}.ideen.eins{grid-template-columns:minmax(0,1fr)}
+#blatt .ideen{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ideen button{display:flex;align-items:center;gap:10px;height:54px;min-width:0;padding:0 12px;border-radius:18px;border:1px dashed rgba(255,255,255,.2);background:rgba(255,255,255,.04);text-align:left;font-size:16px;line-height:19px}.ideen .ico{color:var(--f,var(--mu2));width:22px;height:22px;flex:none}.ideen span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tliste{overflow-y:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.hliste.mehr,.tliste.mehr{-webkit-mask-image:linear-gradient(#000 calc(100% - 64px),rgba(0,0,0,.08));mask-image:linear-gradient(#000 calc(100% - 64px),rgba(0,0,0,.08))}
 .tliste h3{font-size:16px;font-weight:600;color:#ffb28c;margin:10px 0 0;line-height:22px}
 .tz{display:flex;align-items:center;min-height:60px}
 .tk{width:60px;height:60px;flex:none;display:grid;place-items:center start}
@@ -261,7 +267,6 @@ body.hoch.plan #woche .stunden+.pfeil{margin-left:auto}
 body.hoch.plan .nav{left:calc(25px + var(--i)*60px);top:188px}
 body.hoch.plan #werkzeug,body.hoch.plan #werkzeug2{top:192px}
 body.hoch.plan.alltag .karte.p:not(.a),body.hoch.plan:not(.alltag) .karte.a{display:none}
-body.hoch.plan #a-verlauf svg{width:100%;height:auto}
 body.hoch.plan .hliste,body.hoch.plan .tliste{max-height:none;overflow:visible;padding:0;-webkit-mask-image:none;mask-image:none}
 body.hoch.plan #tage{display:block}
 body.hoch.plan .tagsp{display:flex;align-items:center;gap:8px;padding:0;margin-bottom:6px}
